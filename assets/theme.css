@@ -1,0 +1,45 @@
+/* The Quarter-End theme: forensic ledger.
+   VOICE: sober, investigative, a little tense.
+   IDEA: an auditor's working papers: ruled ledger paper, red-ink ticks, highlighter on the numbers that matter.
+   PICTURE: a magnifying glass over a column of figures, one figure circled in red.
+   COLOUR and TYPE: charcoal ink, auditor's red, highlighter yellow, ledger green rules; IBM Plex Sans with tabular figures.
+   LAYOUT: same structure as the game screens; the theme only changes surface and accents. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+:root{
+  --ink:#1b1e25; --muted:#5d6470; --line:#d6dcd6; --bg:#eceee9; --card:#ffffff;
+  --navy:#1d2029; --amber:#f2c230; --amber-ink:#6b5200; --green:#1d7a52; --red:#b3122e; --blue:#155e6b;
+  --radius:10px;
+}
+html,body{font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background-color:var(--bg);
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,rgba(29,122,82,.07) 31px,rgba(29,122,82,.07) 32px);}
+.top{background:var(--navy);border-bottom:3px solid var(--red)}
+.top h1{font-weight:700;letter-spacing:0}
+.badge.phase{background:var(--amber);color:#1b1e25}
+.timer.low{color:#ff7a8a}
+.card{border-color:var(--line);box-shadow:0 1px 0 rgba(27,30,37,.04)}
+.card h2{font-weight:700}
+th{color:var(--muted)}
+table.fs tr:nth-child(even) td{background:rgba(29,122,82,.035)}
+button{border-radius:8px}
+button.ok{background:var(--green);border-color:var(--green)}
+button.bad{color:var(--red);border-color:var(--red)}
+.flash{background:#fff7d1;border-color:#ecd36a;color:var(--amber-ink)}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:inset 0 -3px 0 var(--red)}
+.q.done-ok .lab::before{color:var(--green)}.q.done-no .lab::before{color:var(--red)}
+
+/* join screen hero */
+.hero{padding:26px 0 6px}
+.qe-hero{display:grid;grid-template-columns:1fr;gap:14px;align-items:center;background:var(--navy);color:#fff;border-radius:14px;padding:22px 22px 18px;margin-top:18px;border-bottom:4px solid var(--red);overflow:hidden}
+@media(min-width:620px){.qe-hero{grid-template-columns:1.1fr .9fr}}
+.qe-hero h1{font-size:clamp(30px,6vw,42px);line-height:1.05;margin:0 0 8px;font-weight:700;text-wrap:balance}
+.qe-hero p{margin:0;color:#c9ced8;font-size:15px}
+.qe-hero .mark{background:var(--amber);color:#1b1e25;padding:0 4px;border-radius:3px}
+.qe-hero svg{width:100%;height:auto;max-height:190px;display:block}
+.qe-roles{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.qe-roles span{font-size:12.5px;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 10px;color:#e6e9ef}
+@media(prefers-reduced-motion:no-preference){.qe-hero .ring{stroke-dasharray:190;stroke-dashoffset:190;animation:qering 1.2s .4s ease-out forwards}}
+@keyframes qering{to{stroke-dashoffset:0}}
+.tri>div{border-top:4px solid var(--line)}
+.tri>div:nth-child(1){border-top-color:var(--red)}.tri>div:nth-child(2){border-top-color:var(--amber)}.tri>div:nth-child(3){border-top-color:var(--blue)}
+.tri h3{color:var(--ink)}

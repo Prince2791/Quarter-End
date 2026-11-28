@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Quarter-End</title><link rel="stylesheet" href="assets/app.css">
+<title>The Quarter-End</title><link rel="stylesheet" href="assets/app.css"><link rel="stylesheet" href="assets/theme.css">
 <style>
 .badge.mgmt{background:#ece6fb;color:#4b2a9a}.badge.analyst{background:#e2f0f6;color:#0b5c7a}
 .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
@@ -18,7 +18,30 @@ table.fs tr.key td{font-weight:700}table.fs td.draft,table.fs th.draft{backgroun
 </style></head>
 <body>
 <div id="start" class="wrap hidden">
-  <div class="hero"><h1>The Quarter-End</h1><p class="muted">FSA · the fraud triangle · pressure, opportunity and the numbers that give it away</p></div>
+  <div class="qe-hero">
+    <div><h1>The Quarter-End</h1>
+      <p>Three quarters. One consensus number. Some companies will <span class="mark">make it</span> honestly. Some won't. The analysts are reading every line.</p>
+      <div class="qe-roles"><span>Management</span><span>Forensic analysts</span><span>Fraud triangle</span></div></div>
+    <svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A magnifying glass over a column of figures, one circled in red">
+      <rect x="20" y="14" width="170" height="162" rx="8" fill="#f7f8f4"/>
+      <g stroke="#cfd8cf" stroke-width="1">
+        <line x1="20" y1="44" x2="190" y2="44"/><line x1="20" y1="70" x2="190" y2="70"/><line x1="20" y1="96" x2="190" y2="96"/>
+        <line x1="20" y1="122" x2="190" y2="122"/><line x1="20" y1="148" x2="190" y2="148"/><line x1="120" y1="14" x2="120" y2="176" stroke="#e3a1ab"/></g>
+      <g font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#1b1e25">
+        <text x="32" y="36" font-weight="700">Q3</text><text x="178" y="36" text-anchor="end" font-weight="700">Rs cr</text>
+        <text x="32" y="62">Revenue</text><text x="178" y="62" text-anchor="end">633.18</text>
+        <text x="32" y="88">PAT</text><text x="178" y="88" text-anchor="end">51.52</text>
+        <text x="32" y="114">CFO</text><text x="178" y="114" text-anchor="end">37.87</text>
+        <text x="32" y="140">Receivables</text><text x="178" y="140" text-anchor="end">288.85</text>
+        <text x="32" y="166">Cash</text><text x="178" y="166" text-anchor="end">182.08</text></g>
+      <ellipse class="ring" cx="152" cy="135" rx="36" ry="15" fill="none" stroke="#e0304e" stroke-width="2.5" transform="rotate(-4 152 135)"/>
+      <g transform="translate(244 96)">
+        <circle r="38" fill="rgba(255,255,255,.12)" stroke="#f2c230" stroke-width="7"/>
+        <line x1="27" y1="27" x2="46" y2="46" stroke="#f2c230" stroke-width="11" stroke-linecap="round"/>
+        <text x="0" y="6" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="18" font-weight="700" fill="#fff">1.38</text>
+        <text x="0" y="22" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9.5" fill="#c9ced8">DSRI</text></g>
+    </svg>
+  </div>
   <div id="noapi" class="card hidden"><h2>This game is not connected yet</h2><p class="muted small">Open the joining link your instructor shared. (Instructor: put your Apps Script /exec URL in assets/config.js.)</p></div>
   <div id="joinbox" class="hidden">
     <form id="joinform" class="card">
