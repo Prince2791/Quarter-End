@@ -188,7 +188,7 @@ function mgmtDesk() {
   const d = curDecision(), depDone = (S.decisions || []).slice(0, q - 1).some(x => x.dep), sub = S.submitted[q];
   const levers = S.options.map(L => {
     const dis = L.key === 'dep' && depDone;
-    return `<div class="lever"><div><b>${esc(L.label)}</b><span class="tag ${L.kind}">${L.kind}</span></div><div class="muted small">${esc(L.help)}${dis ? ' Already done in an earlier quarter.' : ''}</div>
+    return `<div class="lever"><div><b>${esc(L.label)}</b></div><div class="muted small">${esc(L.help)}${dis ? ' Already done in an earlier quarter.' : ''}</div>
       <div class="opts">${L.levels.map(o => `<label class="${(d[L.key] || 0) === o.level ? 'on' : ''}"><input type="radio" name="lv-${L.key}" value="${o.level}" ${(d[L.key] || 0) === o.level ? 'checked' : ''} ${dis ? 'disabled' : ''} data-lever="${L.key}">
         ${L.key === 'dep' ? (o.level ? 'Extend lives' : 'No change') : o.level === 0 ? 'None' : (o.level === 1 ? 'Small: ' : 'Large: ') + f1(o.amount) + ' cr'}</label>`).join('')}</div></div>`;
   }).join('');

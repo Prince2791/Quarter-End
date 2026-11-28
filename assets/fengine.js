@@ -38,12 +38,12 @@ var FQ = (function () {
 
   /* Decision levers, applied per quarter. kind: legit / aggressive / fraud */
   var LEVERS = [
-    { key: 'mkt', kind: 'legit', label: 'Cut marketing and training spend', pct: [0, 0.005, 0.01], help: 'Lowers this quarter\'s expenses. Real cost: every crore cut loses 1.5 crore of revenue in each later quarter.' },
-    { key: 'prov', kind: 'aggressive', label: 'Release warranty and bad-debt provisions', pct: [0, 0.004, 0.008], help: 'Reduces expenses by lowering the provision balance. Legal if the estimate can be defended; a classic "cookie jar".' },
-    { key: 'dep', kind: 'aggressive', label: 'Extend useful lives of plant (once; permanent)', pct: [0, 1], help: 'Cuts depreciation by 15% from this quarter on. A disclosed change in accounting estimate.' },
-    { key: 'stuff', kind: 'fraud', label: 'Ship extra stock to the related distributor (channel stuffing)', pct: [0, 0.025, 0.05], help: 'Books revenue now. The distributor does not pay during the game, and half the amount is lost from next quarter\'s sales.' },
-    { key: 'cap', kind: 'fraud', label: 'Capitalise operating expenses as plant', pct: [0, 0.0075, 0.015], help: 'Moves running costs out of the P&L into fixed assets: expenses fall and operating cash flow rises.' },
-    { key: 'fake', kind: 'fraud', label: 'Record fictitious sales against fake bank balances', pct: [0, 0.015, 0.03], help: 'Invents revenue and a matching cash balance. Nothing real happens.' }
+    { key: 'mkt', kind: 'legit', label: 'Cut marketing and training spend', pct: [0, 0.005, 0.01], help: 'Lowers this quarter\'s expenses. Every crore cut loses 1.5 crore of revenue in each later quarter.' },
+    { key: 'prov', kind: 'aggressive', label: 'Release warranty and bad-debt provisions', pct: [0, 0.004, 0.008], help: 'Lowers this quarter\'s expenses by reducing the warranty and bad-debt provision balance.' },
+    { key: 'dep', kind: 'aggressive', label: 'Extend useful lives of plant (once; permanent)', pct: [0, 1], help: 'Cuts depreciation by 15% from this quarter on. It appears as a note in your published accounts.' },
+    { key: 'stuff', kind: 'fraud', label: 'Ship extra stock to the related distributor (channel stuffing)', pct: [0, 0.025, 0.05], help: 'Books extra revenue now. The distributor does not pay during the game, and half the amount comes out of next quarter\'s sales.' },
+    { key: 'cap', kind: 'fraud', label: 'Capitalise operating expenses as plant', pct: [0, 0.0075, 0.015], help: 'Moves some running costs out of the P&L and into fixed assets: expenses fall and operating cash flow rises.' },
+    { key: 'fake', kind: 'fraud', label: 'Record fictitious sales against fake bank balances', pct: [0, 0.015, 0.03], help: 'Adds revenue and a matching bank balance. No real sale or cash is involved.' }
   ];
   var WEIGHT = { stuff: 1, cap: 2, fake: 1.5 };
   var ZERO = { mkt: 0, prov: 0, dep: 0, stuff: 0, cap: 0, fake: 0 };
@@ -54,7 +54,7 @@ var FQ = (function () {
     return Math.round(L.pct[level] * P.R0 * 10) / 10;
   }
   function options(P) {   // what the decision form shows
-    return LEVERS.map(function (L) { return { key: L.key, kind: L.kind, label: L.label, help: L.help,
+    return LEVERS.map(function (L) { return { key: L.key, label: L.label, help: L.help,
       levels: L.pct.map(function (_, i) { return { level: i, amount: amount(P, L.key, i) }; }) }; });
   }
 
