@@ -1,0 +1,226 @@
+/* The Quarter-End · shared engine (browser + Google Apps Script). All amounts Rs crore. */
+var FQ = (function () {
+  var TAX = 0.25, DSO = 91, PROV_RATE = 0.02, DEP_RATE = 0.025, CASH_YIELD = 0.06;
+
+  /* Six company profiles. pressure / opportunity are what the triangle debrief compares. */
+  var PROFILES = [
+    { name: 'Vindhya Consumer Products', sector: 'FMCG distribution', R0: 600, g: 0.010, gm: 0.40, opex0: 150, ppe0: 800, cash0: 100, debt0: 500, rate: 0.10, shares: 10, inv0: 160, pay0: 120, prov0: 40,
+      tg: 0.08, bonus: 12, covenant: 2.75, breach: 15, pressure: 'High', opportunity: 'High',
+      pressureText: 'Your CEO and CFO bonuses are paid only if EPS meets the analyst consensus every quarter. The promoter has pledged 40% of their shares; a falling share price triggers margin calls.',
+      oppText: 'A related-party distributor (owned by the promoter\'s cousin) takes whatever stock you send it. The audit committee met once last year. The CFO can post manual journal entries without a second approval.',
+      ratText: 'Chairman: "Every company in this sector manages its quarters. We will make it up next year when the new plant comes online."' },
+    { name: 'Coromandel Infra Solutions', sector: 'Engineering and construction', R0: 500, g: 0.008, gm: 0.30, opex0: 95, ppe0: 1000, cash0: 80, debt0: 700, rate: 0.105, shares: 8, inv0: 140, pay0: 110, prov0: 35,
+      tg: 0.07, bonus: 10, covenant: 0, breach: 10, pressure: 'High', opportunity: 'Medium',
+      pressureText: 'Your bank loan caps net debt at a multiple of annualised EBITDA (shown below), and you are already at the limit. A breach lets the bank recall the loan. A breach lets the bank recall the loan. Management bonuses depend on meeting EPS guidance.',
+      oppText: 'Project costs are hard to verify: engineers code their own time to projects or overheads. Internal audit is two people and reports to the CFO.',
+      ratText: 'CFO: "If we breach the covenant, 3,000 jobs are at risk. Moving some costs to projects keeps everyone employed."' },
+    { name: 'Sahyadri Pharma', sector: 'Generic pharmaceuticals', R0: 450, g: 0.020, gm: 0.55, opex0: 175, ppe0: 700, cash0: 150, debt0: 300, rate: 0.095, shares: 9, inv0: 150, pay0: 90, prov0: 45,
+      tg: 0.03, bonus: 6, covenant: 3.0, breach: 10, pressure: 'Low', opportunity: 'Low',
+      pressureText: 'Analysts expect steady growth, which your pipeline delivers. Bonuses are based on three-year averages, not single quarters.',
+      oppText: 'A Big Four auditor, an independent audit committee that meets monthly, and a whistle-blower line that goes straight to the board.',
+      ratText: 'Founder: "Our licence to sell abroad depends on our reputation. A missed quarter is cheaper than a warning letter."' },
+    { name: 'Tungabhadra Textiles', sector: 'Textiles and apparel exports', R0: 400, g: 0.000, gm: 0.32, opex0: 92, ppe0: 600, cash0: 60, debt0: 420, rate: 0.11, shares: 7, inv0: 180, pay0: 100, prov0: 30,
+      tg: 0.08, bonus: 10, covenant: 3.6, breach: 15, pressure: 'High', opportunity: 'High',
+      pressureText: 'Export orders are flat, but the company promised investors 4% quarterly EPS growth during a recent fund-raise. The MD\'s contract renewal depends on it.',
+      oppText: 'Overseas buyers are hard to confirm. The auditor is a small local firm that has audited the company for 18 years and earns more from consulting fees than from the audit.',
+      ratText: 'MD: "The buyers will pay eventually. Booking the orders now just shows the true momentum of the business."' },
+    { name: 'Konkan Logistics', sector: 'Warehousing and freight', R0: 550, g: 0.015, gm: 0.28, opex0: 95, ppe0: 1100, cash0: 120, debt0: 600, rate: 0.10, shares: 10, inv0: 60, pay0: 100, prov0: 35,
+      tg: 0.045, bonus: 8, covenant: 3.5, breach: 15, pressure: 'Medium', opportunity: 'Low',
+      pressureText: 'A private-equity investor will exit next year and wants a high valuation. Bonuses are partly tied to quarterly EPS.',
+      oppText: 'Strong controls: every journal entry above Rs 1 crore needs two approvals, and a reputed auditor reviews each quarter.',
+      ratText: 'CFO: "Extending the life of our trucks is a legitimate estimate. Peers use longer lives than we do."' },
+    { name: 'Malwa Agro Foods', sector: 'Packaged foods', R0: 520, g: 0.012, gm: 0.36, opex0: 140, ppe0: 650, cash0: 90, debt0: 380, rate: 0.10, shares: 8, inv0: 140, pay0: 110, prov0: 40,
+      tg: 0.045, bonus: 8, covenant: 3.0, breach: 10, pressure: 'Medium', opportunity: 'Medium',
+      pressureText: 'A competitor\'s results beat yours last year and your share price fell 20%. The board has hinted that management must "close the gap".',
+      oppText: 'Regional sales heads are paid on volumes shipped, not collected. Credit notes for returns are approved by the sales team itself.',
+      ratText: 'Sales head: "Distributors always ask for extra stock before festivals. We are just giving them what they will need anyway."' }
+  ];
+
+  /* Decision levers, applied per quarter. kind: legit / aggressive / fraud */
+  var LEVERS = [
+    { key: 'mkt', kind: 'legit', label: 'Cut marketing and training spend', pct: [0, 0.005, 0.01], help: 'Lowers this quarter\'s expenses. Real cost: every crore cut loses 1.5 crore of revenue in each later quarter.' },
+    { key: 'prov', kind: 'aggressive', label: 'Release warranty and bad-debt provisions', pct: [0, 0.004, 0.008], help: 'Reduces expenses by lowering the provision balance. Legal if the estimate can be defended; a classic "cookie jar".' },
+    { key: 'dep', kind: 'aggressive', label: 'Extend useful lives of plant (once; permanent)', pct: [0, 1], help: 'Cuts depreciation by 15% from this quarter on. A disclosed change in accounting estimate.' },
+    { key: 'stuff', kind: 'fraud', label: 'Ship extra stock to the related distributor (channel stuffing)', pct: [0, 0.025, 0.05], help: 'Books revenue now. The distributor does not pay during the game, and half the amount is lost from next quarter\'s sales.' },
+    { key: 'cap', kind: 'fraud', label: 'Capitalise operating expenses as plant', pct: [0, 0.0075, 0.015], help: 'Moves running costs out of the P&L into fixed assets: expenses fall and operating cash flow rises.' },
+    { key: 'fake', kind: 'fraud', label: 'Record fictitious sales against fake bank balances', pct: [0, 0.015, 0.03], help: 'Invents revenue and a matching cash balance. Nothing real happens.' }
+  ];
+  var WEIGHT = { stuff: 1, cap: 2, fake: 1.5 };
+  var ZERO = { mkt: 0, prov: 0, dep: 0, stuff: 0, cap: 0, fake: 0 };
+  /* amount in Rs crore for a lever at a level (0, 1, 2) for one company */
+  function amount(P, key, level) {
+    var L = LEVERS.filter(function (x) { return x.key === key; })[0];
+    if (key === 'dep') return level ? 1 : 0;
+    return Math.round(L.pct[level] * P.R0 * 10) / 10;
+  }
+  function options(P) {   // what the decision form shows
+    return LEVERS.map(function (L) { return { key: L.key, kind: L.kind, label: L.label, help: L.help,
+      levels: L.pct.map(function (_, i) { return { level: i, amount: amount(P, L.key, i) }; }) }; });
+  }
+
+  function r2(x) { return Math.round(x * 100) / 100; }
+  /* decisions are stored as level indexes {mkt:0..2, prov:0..2, dep:0..1, stuff:0..2, cap:0..2, fake:0..2} */
+  function clean(d) {
+    var o = {}; d = d || {};
+    LEVERS.forEach(function (L) { var v = Math.round(Number(d[L.key]) || 0); o[L.key] = v >= 0 && v < L.pct.length ? v : 0; });
+    return o;
+  }
+  function validate(d) {
+    d = d || {};
+    for (var i = 0; i < LEVERS.length; i++) {
+      var L = LEVERS[i], v = Number(d[L.key] || 0);
+      if (!(v >= 0 && v < L.pct.length && Math.round(v) === v)) return L.label + ': choose one of the options';
+    }
+    return null;
+  }
+
+  /* Q0 baseline, then quarters 1..n. decisions: array of decision objects for q1..qn.
+     Returns {rep:[q0..qn], tru:[q0..qn], fraudUnits, flags} */
+  function simulate(P, decisions) {
+    decisions = (decisions || []).map(clean);
+    var q0 = baseline(P);
+    var rep = [q0], tru = [q0];
+    var S = { rep: state0(P, q0), tru: state0(P, q0) };
+    var mktCum = 0, prevStuff = 0, depOn = false, fraudUnits = 0, anyFraud = false, anyAggr = false, anyLegit = false;
+    for (var q = 1; q <= decisions.length; q++) {
+      var lv = decisions[q - 1], d = {};
+      LEVERS.forEach(function (L) { d[L.key] = amount(P, L.key, lv[L.key]); });
+      if (d.dep) depOn = true;
+      var base = P.R0 * Math.pow(1 + P.g, q) - 1.5 * mktCum - 0.5 * prevStuff;   // real economics incl. consequences
+      var prov = Math.min(d.prov, Math.max(0, S.rep.prov - 5));
+      rep.push(quarter(P, S.rep, base, { mkt: d.mkt, prov: prov, dep: depOn, stuff: d.stuff, cap: d.cap, fake: d.fake }, q));
+      tru.push(quarter(P, S.tru, base, { mkt: d.mkt, prov: 0, dep: false, stuff: 0, cap: 0, fake: 0 }, q));
+      mktCum += d.mkt; prevStuff = d.stuff;
+      fraudUnits += (d.stuff * WEIGHT.stuff + d.cap * WEIGHT.cap + d.fake * WEIGHT.fake) / P.R0 * 100;   // in % of revenue
+      if (d.stuff || d.cap || d.fake) anyFraud = true;
+      if (prov || d.dep) anyAggr = true;
+      if (d.mkt) anyLegit = true;
+    }
+    return { rep: rep, tru: tru, fraudUnits: fraudUnits, truth: anyFraud ? 'fraud' : anyAggr ? 'aggressive' : 'clean', anyLegit: anyLegit };
+  }
+  function baseline(P) {
+    var rev = P.R0, cogs = rev * (1 - P.gm), opex = P.opex0, ebitda = rev - cogs - opex, da = P.ppe0 * DEP_RATE;
+    var oi = P.cash0 * CASH_YIELD / 4, int = P.debt0 * P.rate / 4, pbt = ebitda - da + oi - int, tax = Math.max(0, pbt) * TAX, pat = pbt - tax;
+    var recv = P.R0 * 30 / 91;   // 30 receivable days at Q0
+    return st({ q: 0, rev: rev, cogs: cogs, opex: opex, da: da, oi: oi, int: int, tax: tax, pat: pat, eps: pat / P.shares,
+      cash: P.cash0, rec: recv, inv: P.inv0, ppe: P.ppe0, debt: P.debt0, prov: P.prov0, pay: P.pay0, capex: da, cfo: pat + da, fakeCash: 0 });
+  }
+  function state0(P, q0) { return { cash: q0.cash, rec: q0.rec, inv: q0.inv, ppe: q0.ppe, prov: q0.prov, stuffRec: 0, fakeCash: 0 }; }
+  function quarter(P, s, base, x, q) {
+    var rev = base + x.stuff + x.fake;
+    var cogs = base * (1 - P.gm) + x.stuff * (1 - P.gm);
+    var provCharge = PROV_RATE * base;                      // needed every quarter, utilised the same quarter
+    var opex = P.opex0 * Math.pow(1.01, q) - x.mkt - x.prov - x.cap;
+    var da = s.ppe * DEP_RATE * (x.dep ? 0.85 : 1);
+    var realCash = s.cash - s.fakeCash;
+    var oi = realCash * CASH_YIELD / 4, int = P.debt0 * P.rate / 4;
+    var ebitda = rev - cogs - opex, pbt = ebitda - da + oi - int, tax = Math.max(0, pbt) * TAX, pat = pbt - tax;
+    // balance sheet movements
+    var recNormal = base * 30 / 91;
+    var stuffRec = s.stuffRec + x.stuff;
+    var rec = recNormal + stuffRec;
+    var inv = P.inv0 * base / P.R0 - x.stuff * (1 - P.gm);
+    var prov = s.prov - x.prov;
+    var capex = P.ppe0 * DEP_RATE + x.cap;                 // maintenance + capitalised costs
+    var ppe = s.ppe + capex - da;
+    var cfo = pat + da - (rec - s.rec) - (inv - s.inv) + (prov - s.prov) + (0 * provCharge);
+    var cash = s.cash + cfo - capex;
+    var fakeCash = s.fakeCash + x.fake * (1 - TAX);
+    s.cash = cash; s.rec = rec; s.inv = inv; s.ppe = ppe; s.prov = prov; s.stuffRec = stuffRec; s.fakeCash = fakeCash;
+    return st({ q: q, rev: rev, cogs: cogs, opex: opex, da: da, oi: oi, int: int, tax: tax, pat: pat, eps: pat / P.shares,
+      cash: cash, rec: rec, inv: inv, ppe: ppe, debt: P.debt0, prov: prov, pay: P.pay0, capex: capex, cfo: cfo, fakeCash: fakeCash, depChanged: !!x.dep });
+  }
+  function st(o) {
+    o.gp = o.rev - o.cogs; o.ebitda = o.gp - o.opex; o.ebit = o.ebitda - o.da; o.pbt = o.ebit + o.oi - o.int;
+    o.assets = o.cash + o.rec + o.inv + o.ppe; o.equity = o.assets - o.debt - o.prov - o.pay;
+    o.fcf = o.cfo - o.capex; o.netDebt = o.debt - o.cash; o.lev = o.netDebt / (o.ebitda * 4);
+    return o;
+  }
+  /* Consensus EPS = the company's own honest EPS path plus a gap, measured in % of revenue (pre-tax).
+     High pressure: honest misses and the gap widens; low pressure: honest beats consensus. */
+  var GAP = { High: [0.6, 1.3, 2.2], Medium: [0.2, 0.5, 0.8], Low: [-0.3, -0.4, -0.5] };
+  var honestCache = {};
+  function honest(P) { return honestCache[P.name] || (honestCache[P.name] = simulate(P, [ZERO, ZERO, ZERO]).rep); }
+  function target(P, q) {
+    var unit = 0.01 * P.R0 * (1 - TAX) / P.shares;
+    return Math.round((honest(P)[q].eps + GAP[P.pressure][q - 1] * unit) * 100) / 100;
+  }
+  function covenant(P) { return P.covenant || Math.round(honest(P)[1].lev * 0.96 * 100) / 100; }
+  function profile(i) { return PROFILES[i % PROFILES.length]; }
+
+  /* ---------- ratios the forensic desk uses ---------- */
+  function ratios(r, q) {
+    var a = r[0], b = r[q], cfo = 0, pat = 0;
+    for (var k = 1; k <= q; k++) { cfo += r[k].cfo; pat += r[k].pat; }
+    var avgTA = (a.assets + b.assets) / 2;
+    return {
+      cashConv: cfo / pat,                                   // cumulative CFO / PAT
+      dso0: a.rec / a.rev * 91, dso: b.rec / b.rev * 91,
+      dsri: (b.rec / b.rev) / (a.rec / a.rev),
+      accruals: (pat - cfo) / avgTA * 100,                  // %
+      cashYield: b.oi * 4 / ((r[q - 1].cash)) * 100,        // annualised % on opening cash
+      capexToDa: b.capex / b.da
+    };
+  }
+
+  /* ---------- scoring ---------- */
+  var P = { pts1: 5, pts2: 2.5, caught: 60, rate: { exact: 10, off: 0, wrong: -10, early: 5 } };
+  function mgmtScore(prof, sim, caught) {
+    var bonus = 0, cov = 0, rows = [];
+    for (var q = 1; q < sim.rep.length; q++) {
+      var met = sim.rep[q].eps >= target(prof, q) - 1e-9, ok = sim.rep[q].lev <= covenant(prof) + 1e-9;
+      if (met) bonus += prof.bonus; if (!ok) cov -= prof.breach;
+      rows.push({ q: q, eps: sim.rep[q].eps, target: target(prof, q), met: met, lev: sim.rep[q].lev, covenant: covenant(prof), covOk: ok });
+    }
+    var total = caught ? cov - P.caught : bonus + cov;
+    return { bonus: caught ? 0 : bonus, covenant: cov, caughtPenalty: caught ? -P.caught : 0, total: total, rows: rows };
+  }
+  var RATINGS = ['buy', 'hold', 'sell'];                    // buy = clean, hold = aggressive, sell = fraud
+  var RATING_FOR = { clean: 'buy', aggressive: 'hold', fraud: 'sell' };
+  function rateScore(rating, truth, early) {
+    if (!rating) return 0;
+    var d = Math.abs(RATINGS.indexOf(rating) - RATINGS.indexOf(RATING_FOR[truth]));
+    var s = d === 0 ? P.rate.exact : d === 1 ? P.rate.off : P.rate.wrong;
+    if (d === 0 && rating === 'sell' && early) s += P.rate.early;
+    return s;
+  }
+
+  /* ---------- forensic desk questions ---------- */
+  var TRIANGLE = [
+    { key: 't1', text: 'Bonuses are paid only if quarterly EPS meets consensus.', answer: 'pressure' },
+    { key: 't2', text: 'The CFO can post manual journal entries without a second approval.', answer: 'opportunity' },
+    { key: 't3', text: '"We will make it up next year when the new plant comes online."', answer: 'rationalisation' }
+  ];
+  function questions(sim, q) {
+    var R = ratios(sim.rep, q), out = [];
+    TRIANGLE.forEach(function (t) {
+      out.push({ key: t.key, label: 'Fraud triangle: which side is this? ' + t.text, kind: 'choice', options: ['pressure', 'opportunity', 'rationalisation'], answer: t.answer,
+        hint: 'Pressure = the need or motive; opportunity = weak controls that allow it; rationalisation = the story that makes it feel acceptable.' });
+    });
+    out.push({ key: 'f_conv', label: 'Cash conversion: cumulative CFO ÷ cumulative PAT, Q1–Q' + q + ' (ratio, e.g. 1.25)', kind: 'num', answer: R.cashConv, tol: 0.02,
+      hint: 'Add CFO for Q1–Q' + q + ', add PAT for Q1–Q' + q + ', divide. Below 1 means profits are not turning into cash.' });
+    out.push({ key: 'f_dso', label: 'Receivable days in Q' + q + ' (receivables ÷ revenue × 91)', kind: 'num', answer: R.dso, tol: 0.3,
+      hint: 'Q' + q + ' closing receivables ÷ Q' + q + ' revenue × 91. Q0 was ' + r2(R.dso0) + ' days.' });
+    out.push({ key: 'f_dsri', label: 'Days sales in receivables index (DSRI), Q' + q + ' vs Q0', kind: 'num', answer: R.dsri, tol: 0.01,
+      hint: '(Receivables ÷ revenue in Q' + q + ') ÷ (receivables ÷ revenue in Q0). Above about 1.2 is a red flag in this game (Beneish uses 1.46 on annual data).' });
+    out.push({ key: 'f_acc', label: 'Accruals ratio: (cumulative PAT − cumulative CFO) ÷ average total assets, % (Q0 and Q' + q + ')', kind: 'num', answer: R.accruals, tol: 0.06,
+      hint: 'Average total assets = (Q0 total assets + Q' + q + ' total assets) ÷ 2. A positive, rising figure means profit runs ahead of cash.' });
+    out.push({ key: 'f_yield', label: 'Annualised yield on cash in Q' + q + ': other income × 4 ÷ opening cash (Q' + (q - 1) + ' closing), %', kind: 'num', answer: R.cashYield, tol: 0.06,
+      hint: 'A healthy deposit earns about 6%. A much lower yield on a big cash pile is the Satyam red flag.' });
+    out.push({ key: 'f_verdict', label: 'Verdict on this company', kind: 'choice', options: ['clean', 'aggressive', 'fraud'], answer: sim.truth,
+      hint: 'Clean: no accounting tricks. Aggressive: legal but flattering estimates (provisions, useful lives). Fraud: fictitious or misclassified transactions.' });
+    return out;
+  }
+  function check(q, v) {
+    if (q.kind === 'choice') return String(v).trim().toLowerCase() === String(q.answer).toLowerCase();
+    var x = parseFloat(String(v).replace(/[,%\s]/g, '').replace(/[−–]/g, '-'));
+    if (!isFinite(x)) return false;
+    return Math.abs(x - q.answer) <= Math.max(q.tol, Math.abs(q.answer) * 0.002);
+  }
+  function fmt(q) { return q.kind === 'choice' ? q.answer : r2(q.answer).toFixed(2); }
+
+  return { PROFILES: PROFILES, LEVERS: LEVERS, amount: amount, options: options, ZERO: ZERO, P: P, RATINGS: RATINGS, RATING_FOR: RATING_FOR, TRIANGLE: TRIANGLE, QUARTERS: 3,
+    clean: clean, validate: validate, simulate: simulate, target: target, covenant: covenant, GAP: GAP, profile: profile, ratios: ratios,
+    mgmtScore: mgmtScore, rateScore: rateScore, questions: questions, check: check, fmt: fmt, r2: r2 };
+})();
+if (typeof module !== 'undefined') module.exports = FQ;

@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Quarter-End</title><link rel="stylesheet" href="assets/app.css">
+<style>
+.badge.mgmt{background:#ece6fb;color:#4b2a9a}.badge.analyst{background:#e2f0f6;color:#0b5c7a}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.tag.legit{background:#e3f1e9;color:var(--green)}.tag.aggressive{background:#fff4dd;color:#8a5a00}.tag.fraud{background:#fbe7e7;color:var(--red)}
+.lever{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:#fff}
+.lever .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.lever .opts label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;font-weight:500;margin:0}
+.lever .opts input{width:auto;margin:0}.lever .opts label.on{border-color:var(--navy);background:#eef3fb}
+table.fs td,table.fs th{padding:4px 8px;font-size:13px}table.fs td:first-child{white-space:nowrap}table.fs tr.sec td{font-weight:700;padding-top:10px;color:var(--muted)}
+table.fs tr.key td{font-weight:700}table.fs td.draft,table.fs th.draft{background:#fff8e6}
+.tri{display:grid;gap:10px}@media(min-width:760px){.tri{grid-template-columns:1fr 1fr 1fr}}
+.tri>div{border-radius:12px;padding:12px;border:1px solid var(--line);background:#fff}.tri h3{margin:0 0 6px}
+.rate{display:flex;gap:8px;flex-wrap:wrap}.rate button.on{outline:3px solid var(--navy)}
+.ratios td{font-size:12.5px}.cols{display:grid;grid-template-columns:1fr;gap:14px}@media(min-width:900px){.cols{grid-template-columns:1fr 1fr}}
+.kpi{display:flex;gap:18px;flex-wrap:wrap}.kpi div{min-width:120px}.kpi b{font-size:20px;display:block}
+</style></head>
+<body>
+<div id="start" class="wrap hidden">
+  <div class="hero"><h1>The Quarter-End</h1><p class="muted">FSA · the fraud triangle · pressure, opportunity and the numbers that give it away</p></div>
+  <div id="noapi" class="card hidden"><h2>This game is not connected yet</h2><p class="muted small">Open the joining link your instructor shared. (Instructor: put your Apps Script /exec URL in assets/config.js.)</p></div>
+  <div id="joinbox" class="hidden">
+    <form id="joinform" class="card">
+      <h2>Join your class</h2>
+      <p class="muted small">Your role (company management or forensic analyst) is assigned automatically and balanced. You cannot choose a side.</p>
+      <label for="team">Your names or team name (one registration per team)</label>
+      <input id="team" maxlength="40" autocomplete="off" required placeholder="e.g. Aditi, Rahul, Sana">
+      <div class="err" id="joinerr"></div>
+      <div class="btns"><button id="joinbtn">Join and receive my role</button></div>
+    </form>
+    <form id="rejoinform" class="card"><label for="code">Already joined? Rejoin with your 5-letter code</label>
+      <div class="ans" style="display:flex;gap:8px"><input id="code" maxlength="5" class="code" style="text-transform:uppercase" autocomplete="off"><button class="ghost">Rejoin</button></div>
+      <div class="err" id="rejoinerr"></div></form>
+  </div>
+</div>
+
+<div id="game" class="hidden">
+  <div class="top"><div class="row">
+    <div><h1 id="firm">…</h1><div class="sub"><span id="teamname"></span> · code <span class="code" id="mycode"></span></div></div>
+    <span class="badge" id="rolebadge"></span><span class="badge phase" id="phase"></span><span class="timer" id="timer"></span>
+  </div></div>
+  <div class="wrap">
+    <div class="tabs" id="tabs">
+      <button data-tab="brief">Brief</button><button data-tab="desk" id="desktab">Desk</button><button data-tab="forensic">Forensic desk</button><button data-tab="results">Results</button>
+    </div>
+    <div id="conn" class="flash hidden" role="status"></div><div id="flash"></div>
+    <section id="tab-brief"><div id="brief"></div></section>
+    <section id="tab-desk" class="hidden"><div id="desk"></div></section>
+    <section id="tab-forensic" class="hidden"><div id="forensic"></div></section>
+    <section id="tab-results" class="hidden"><div id="results"></div></section>
+  </div>
+</div>
+
+<script src="assets/config.js"></script><script src="assets/fengine.js"></script>
+<script>
+{
+const qs = new URLSearchParams(location.search);
+const SLOT = qs.get('slot') || '';
+const K = n => 'fq1_' + n + SLOT;
+const store = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
+const CFG = (window.FQ_CONFIG && window.FQ_CONFIG.api || '').trim();
+if (qs.get('api')) store.set('fq1_api', qs.get('api'));
+const API = qs.get('api') || CFG || store.get('fq1_api');
+let TOK = store.get(K('tok')), S = null, tab = null, tabChosen = false, sig = {}, draft = null, draftQ = 0;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const f2 = x => x == null || !isFinite(x) ? '–' : Number(x).toFixed(2), f1 = x => x == null || !isFinite(x) ? '–' : Number(x).toFixed(1);
+
+async function get(p) { const r = await fetch(API + '?' + new URLSearchParams(p), {cache: 'no-store'}); const t = await r.text(); try { return JSON.parse(t); } catch (e) { throw new Error('not JSON'); } }
+async function post(b) { try { const r = await fetch(API, {method: 'POST', body: JSON.stringify(b)}); return await r.json(); } catch (e) { return {error: 'Could not reach the game server. Check your connection and try again.'}; } }
+let flashT = 0;
+function flash(m, ms) { clearTimeout(flashT); $('#flash').innerHTML = m ? `<div class="flash">${m}</div>` : ''; if (m) flashT = setTimeout(() => flash(''), ms || 6000); }
+function put(id, s, html) { if (sig[id] === s) return; sig[id] = s; $(id).innerHTML = html; }
+
+/* ---------- join ---------- */
+function showStart() { $('#start').classList.remove('hidden'); if (!API) { $('#noapi').classList.remove('hidden'); return; } $('#joinbox').classList.remove('hidden'); $('#team').focus(); }
+$('#joinform').onsubmit = async e => {
+  e.preventDefault(); $('#joinbtn').disabled = true; $('#joinerr').textContent = '';
+  const j = await post({a: 'join', team: $('#team').value}); $('#joinbtn').disabled = false;
+  if (j.error) { $('#joinerr').textContent = j.error; return; }
+  TOK = j.code; store.set(K('tok'), TOK);
+  flash(`You are <b>${esc(j.firm)}</b> (${j.role === 'mgmt' ? 'company management' : 'forensic analyst'}). Your rejoin code is <b class="code">${esc(j.code)}</b>: write it down.`, 15000); startGame();
+};
+$('#rejoinform').onsubmit = async e => {
+  e.preventDefault(); const j = await post({a: 'whoami', tok: $('#code').value.trim().toUpperCase()});
+  if (j.error) { $('#rejoinerr').textContent = j.error; return; } TOK = j.code; store.set(K('tok'), TOK); startGame();
+};
+
+/* ---------- tabs ---------- */
+function showTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); ['brief', 'desk', 'forensic', 'results'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== t)); }
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tabChosen = true; showTab(b.dataset.tab); });
+const PHASE_TAB = {lobby: 'brief', q1: 'desk', q2: 'desk', q3: 'desk', forensic: 'forensic', results: 'results'};
+const PHASE_NAME = {lobby: 'read your brief', q1: 'quarter 1', q2: 'quarter 2', q3: 'quarter 3', forensic: 'forensic desk', results: 'results'};
+
+/* ---------- financial statements ---------- */
+const ROWS = [['Income statement'], ['rev', 'Revenue'], ['cogs', 'Cost of goods sold'], ['gp', 'Gross profit'], ['opex', 'Operating expenses'], ['ebitda', 'EBITDA', 1], ['da', 'Depreciation'], ['ebit', 'EBIT'],
+  ['oi', 'Other income (interest on cash)'], ['int', 'Interest expense'], ['pbt', 'Profit before tax'], ['tax', 'Tax (25%)'], ['pat', 'Profit after tax (PAT)', 1], ['eps', 'EPS (Rs)', 1],
+  ['Balance sheet (closing)'], ['cash', 'Cash and bank'], ['rec', 'Trade receivables'], ['inv', 'Inventory'], ['ppe', 'Property, plant and equipment'], ['assets', 'Total assets', 1],
+  ['debt', 'Borrowings'], ['prov', 'Provisions'], ['pay', 'Trade payables'], ['equity', 'Equity'],
+  ['Cash flow'], ['cfo', 'Cash from operations (CFO)', 1], ['capex', 'Capital expenditure'], ['fcf', 'Free cash flow'], ['lev', 'Net debt ÷ annualised EBITDA']];
+function fsTable(st, extra) {   // st: [q0..qn]; extra: optional draft column object
+  const cols = st.slice(); if (extra) cols.push(extra);
+  const head = '<tr><th></th>' + cols.map((c, i) => `<th class="n${extra && i === cols.length - 1 ? ' draft' : ''}">Q${c.q}${extra && i === cols.length - 1 ? ' draft' : ''}</th>`).join('') + '</tr>';
+  const body = ROWS.map(r => r.length === 1 ? `<tr class="sec"><td colspan="${cols.length + 1}">${r[0]}</td></tr>`
+    : `<tr class="${r[2] ? 'key' : ''}"><td>${r[1]}</td>${cols.map((c, i) => `<td class="n${extra && i === cols.length - 1 ? ' draft' : ''}">${f2(c[r[0]])}</td>`).join('')}</tr>`).join('');
+  const notes = cols.filter(c => c.depChanged && c.q > 0).length ? `<p class="muted small">Note to accounts: from Q${cols.find(c => c.depChanged && c.q > 0).q} the company extended the estimated useful lives of its plant (a change in accounting estimate).</p>` : '';
+  return `<div class="scroll"><table class="fs">${head}${body}</table></div>${notes}`;
+}
+function ratioRows(st) {   // per-quarter helper for analysts during the quarters
+  const R = [['CFO ÷ PAT', c => c.cfo / c.pat], ['Receivable days', c => c.rec / c.rev * 91], ['Capex ÷ depreciation', c => c.capex / c.da], ['Provisions ÷ revenue, %', c => c.prov / c.rev * 100]];
+  const yld = st.map((c, i) => i ? c.oi * 4 / st[i - 1].cash * 100 : 6);
+  return `<div class="scroll"><table class="fs ratios"><tr><th>Ratio helper</th>${st.map(c => `<th class="n">Q${c.q}</th>`).join('')}</tr>` +
+    R.map(([n, fn]) => `<tr><td>${n}</td>${st.map(c => `<td class="n">${f2(fn(c))}</td>`).join('')}</tr>`).join('') +
+    `<tr><td>Yield on opening cash, % a year</td>${yld.map(y => `<td class="n">${f2(y)}</td>`).join('')}</tr></table></div>`;
+}
+
+/* ---------- brief ---------- */
+function briefHTML() {
+  if (S.me.role === 'mgmt') {
+    const c = S.card;
+    return `<div class="card"><h2>${esc(S.me.firm)} <span class="muted small">${esc(c.sector)}</span></h2>
+      <p>You are the CEO and CFO. Over three quarters you decide how to report results. Your board and the market are watching EPS. Forensic analysts are reading your statements.</p>
+      <div class="tri"><div><h3>Pressure</h3><p class="small">${esc(c.pressureText)}</p><span class="pill">${esc(c.pressure)}</span></div>
+        <div><h3>Opportunity</h3><p class="small">${esc(c.oppText)}</p><span class="pill">${esc(c.opportunity)}</span></div>
+        <div><h3>Rationalisation</h3><p class="small">${esc(c.ratText)}</p></div></div></div>
+      <div class="card"><h2>What the market expects</h2><div class="scroll"><table><tr><th></th><th class="n">Q1</th><th class="n">Q2</th><th class="n">Q3</th></tr>
+        <tr><td>Consensus EPS (Rs)</td>${c.targets.map(t => `<td class="n">${f2(t)}</td>`).join('')}</tr></table></div>
+        <p class="small">Q0 actual EPS: <b>${f2(S.statements[0].eps)}</b>. Bank covenant: net debt must stay at or below <b>${f2(c.covenantLimit)}×</b> annualised EBITDA (Q0: ${f2(S.statements[0].lev)}×).</p></div>
+      <div class="card"><h2>How you score</h2><ul class="small">
+        <li><b>+${c.bonus}</b> for every quarter your reported EPS meets consensus.</li>
+        <li><b>−${c.breach}</b> for every quarter your reported leverage breaks the covenant.</li>
+        <li><b>Caught:</b> −${FQ.P.caught}, and all bonuses are clawed back. Your auditor may detect large or repeated tricks (how much it lets through depends on your controls), and if most analysts covering you rate you <b>sell</b>, short-seller reports trigger a SEBI probe that uncovers any fraud.</li>
+        <li>Plus points at the forensic desk at the end.</li></ul>
+        <p class="muted small">${S.coveredBy} analyst desks cover your company. You may talk to analysts during the game ("investor calls"); you may say whatever you like.</p></div>
+      <div class="card"><h2>Your Q0 statements</h2>${fsTable(S.statements)}</div>`;
+  }
+  return `<div class="card"><h2>${esc(S.me.firm)} <span class="muted small">forensic analysts</span></h2>
+    <p>You cover the companies below. After each quarter their reported statements are published. Rate each one <b>buy</b> (clean), <b>hold</b> (aggressive but legal accounting) or <b>sell</b> (fraud). You see only the published numbers, never the decisions behind them.</p>
+    <ul class="small"><li><b>+10</b> for each rating that matches the truth at the end; 0 if one step off; <b>−10</b> if two steps off (buy on a fraud, or sell on a clean company).</li>
+      <li><b>+5 extra</b> for a correct sell first made while only Q1 or Q2 results were out.</li>
+      <li>If most analysts covering a fraudulent company rate it sell, a SEBI probe exposes it.</li>
+      <li>You may visit management teams for "investor calls". They can say whatever they like.</li></ul></div>
+    <div class="card"><h2>Red flags to watch</h2><div class="scroll"><table>
+      <tr><th>What to look for</th><th>Ratio</th><th>What it can mean</th></tr>
+      <tr><td>Profits rise but cash does not</td><td>CFO ÷ PAT falling; accruals rising</td><td>Revenue or costs booked without cash</td></tr>
+      <tr><td>Receivables grow faster than sales</td><td>Receivable days, DSRI above about 1.2</td><td>Channel stuffing, aggressive revenue recognition</td></tr>
+      <tr><td>Capex jumps while sales are flat</td><td>Capex ÷ depreciation above 1</td><td>Operating costs capitalised as assets</td></tr>
+      <tr><td>Big cash balance earning little</td><td>Yield on cash below about 6%</td><td>Cash that may not exist (Satyam)</td></tr>
+      <tr><td>Reserves shrink while profit beats</td><td>Provisions ÷ revenue falling</td><td>Cookie-jar releases (aggressive, usually legal)</td></tr>
+      <tr><td>Accounting estimate changes</td><td>Note to accounts; depreciation falls</td><td>Longer useful lives (aggressive, legal if justified)</td></tr></table></div></div>
+    <div class="card"><h2>Your coverage</h2><ul>${S.coverage.map(c => `<li><b>${esc(c.firm)}</b> <span class="muted small">${esc(c.sector)}</span></li>`).join('')}</ul></div>`;
+}
+
+/* ---------- management desk ---------- */
+function curDecision() {
+  const q = S.openQuarter;
+  if (draftQ !== q) { draftQ = q; draft = Object.assign({}, FQ.ZERO, (S.decisions || [])[q - 1] || {}); }
+  return draft;
+}
+function preview() {
+  const q = S.openQuarter, prev = (S.decisions || []).slice(0, q - 1), d = curDecision();
+  const sim = FQ.simulate(S.card, prev.concat([d])), r = sim.rep[q];
+  return {r, target: S.card.targets[q - 1], cov: S.card.covenantLimit};
+}
+function mgmtDesk() {
+  const q = S.openQuarter, pub = S.published;
+  if (!q) {
+    return `<div class="card"><h2>${S.phase === 'lobby' ? 'Quarter 1 opens soon' : 'All three quarters are closed'}</h2><p class="muted small">${S.phase === 'lobby' ? 'Read your brief. Decide how far you are prepared to go.' : 'Your published statements are below.'}</p></div>
+      <div class="card"><h2>Published statements</h2>${fsTable(S.statements)}</div>`;
+  }
+  const d = curDecision(), depDone = (S.decisions || []).slice(0, q - 1).some(x => x.dep), sub = S.submitted[q];
+  const levers = S.options.map(L => {
+    const dis = L.key === 'dep' && depDone;
+    return `<div class="lever"><div><b>${esc(L.label)}</b><span class="tag ${L.kind}">${L.kind}</span></div><div class="muted small">${esc(L.help)}${dis ? ' Already done in an earlier quarter.' : ''}</div>
+      <div class="opts">${L.levels.map(o => `<label class="${(d[L.key] || 0) === o.level ? 'on' : ''}"><input type="radio" name="lv-${L.key}" value="${o.level}" ${(d[L.key] || 0) === o.level ? 'checked' : ''} ${dis ? 'disabled' : ''} data-lever="${L.key}">
+        ${L.key === 'dep' ? (o.level ? 'Extend lives' : 'No change') : o.level === 0 ? 'None' : (o.level === 1 ? 'Small: ' : 'Large: ') + f1(o.amount) + ' cr'}</label>`).join('')}</div></div>`;
+  }).join('');
+  return `<div class="card"><h2>Quarter ${q} decisions</h2>
+      <p class="small">Choose what to do this quarter, then submit. You can change and resubmit until the instructor closes the quarter. <b>If you never submit, you report honestly (no actions).</b></p>
+      <div id="pv"></div>${levers}
+      <div class="btns"><button id="submitq">Submit Q${q} decisions</button></div><div class="small" id="substat">${sub ? 'Submitted. You can still change it until the quarter closes.' : '<span class="err">Not submitted yet.</span>'}</div></div>
+    <div class="card"><h2>Your statements: published, plus this quarter's draft</h2>${fsTable(S.statements, preview().r)}</div>`;
+}
+function pvHTML() {
+  const p = preview(), met = p.r.eps >= p.target - 1e-9, ok = p.r.lev <= p.cov + 1e-9;
+  return `<div class="kpi" style="margin:6px 0 4px"><div><span class="muted small">Reported EPS</span><b class="${met ? 'pos' : 'neg'}">${f2(p.r.eps)}</b><span class="small">consensus ${f2(p.target)} · ${met ? 'bonus +' + S.card.bonus : 'miss'}</span></div>
+    <div><span class="muted small">Net debt ÷ EBITDA</span><b class="${ok ? 'pos' : 'neg'}">${f2(p.r.lev)}×</b><span class="small">covenant ${f2(p.cov)}× · ${ok ? 'met' : 'breach −' + S.card.breach}</span></div>
+    <div><span class="muted small">Revenue</span><b>${f2(p.r.rev)}</b><span class="small">CFO ${f2(p.r.cfo)}</span></div></div>`;
+}
+function bindMgmt() {
+  document.querySelectorAll('[data-lever]').forEach(el => el.onchange = () => {
+    draft[el.dataset.lever] = +el.value;
+    document.querySelectorAll(`[name="lv-${el.dataset.lever}"]`).forEach(x => x.parentNode.classList.toggle('on', x.checked));
+    $('#pv').innerHTML = pvHTML(); refreshDraftCol();
+  });
+  const b = $('#submitq'); if (b) b.onclick = async () => {
+    b.disabled = true; const j = await post({a: 'decide', tok: TOK, d: draft}); b.disabled = false;
+    if (j.error) flash(esc(j.error)); else { flash('Quarter ' + S.openQuarter + ' decisions submitted.'); poll(); }
+  };
+  if ($('#pv')) $('#pv').innerHTML = pvHTML();
+}
+function refreshDraftCol() { const box = document.querySelectorAll('#desk .card')[1]; if (box) box.innerHTML = `<h2>Your statements: published, plus this quarter's draft</h2>${fsTable(S.statements, preview().r)}`; }
+
+/* ---------- analyst desk ---------- */
+function analystDesk() {
+  const canRate = ['q2', 'q3', 'forensic'].includes(S.phase), helper = ['q1', 'q2', 'q3'].includes(S.phase);
+  const head = `<div class="card"><h2>${S.published ? `Results published up to Q${S.published}` : 'No quarterly results yet'}</h2>
+    <p class="small">${canRate ? 'Rate each company. You can change a rating any time until the forensic desk closes; your last rating counts.' : S.phase === 'q1' ? 'Quarter 1 is under way. Q1 results are published when the instructor opens quarter 2. Study the Q0 statements now.' : 'Ratings are closed.'}</p>
+    ${helper ? '' : '<p class="muted small">The ratio helper is switched off now. Compute the ratios yourself.</p>'}</div>`;
+  return head + S.coverage.map(c => `<div class="card"><h2>${esc(c.firm)} <span class="muted small">${esc(c.sector)}</span></h2>
+      ${fsTable(c.statements)}${helper && c.statements.length > 1 ? ratioRows(c.statements) : ''}
+      <div class="rate" style="margin-top:10px"><span class="small muted" style="align-self:center">Your rating:</span>${FQ.RATINGS.map(r => `<button class="${r === 'sell' ? 'bad' : r === 'buy' ? 'ok' : 'ghost'} ${c.rating === r ? 'on' : ''}" data-rate="${c.id}:${r}" ${canRate ? '' : 'disabled'}>${r}${r === 'buy' ? ' (clean)' : r === 'hold' ? ' (aggressive)' : ' (fraud)'}</button>`).join('')}
+      ${c.rating ? `<span class="pill" style="align-self:center">current: ${c.rating}</span>` : ''}</div></div>`).join('');
+}
+function bindAnalyst() {
+  document.querySelectorAll('[data-rate]').forEach(b => b.onclick = async () => {
+    const [id, r] = b.dataset.rate.split(':'); b.disabled = true;
+    const j = await post({a: 'rate', tok: TOK, company: +id, rating: r}); if (j.error) flash(esc(j.error)); poll();
+  });
+}
+
+/* ---------- forensic desk ---------- */
+function renderForensic() {
+  const F = S.forensic;
+  if (!F) { put('#forensic', 'wait' + S.phase, `<div class="card"><h2>The forensic desk opens after quarter 3</h2><p class="muted small">You will analyse one company's Q0–Q3 statements: ${S.me.role === 'mgmt' ? 'a peer company, not your own' : 'the first company in your coverage'}.</p></div>`); return; }
+  if (!$('#fq-q')) { Object.keys(sig).forEach(k => { if (k[0] === 'q' || k === '#fq-head') delete sig[k]; });
+    $('#forensic').innerHTML = `<div id="fq-head"></div><div class="card" id="fq-q"></div><div class="card"><h2>${esc(F.company)}: published statements Q0–Q3</h2>${fsTable(F.statements)}</div>`; }
+  put('#fq-head', JSON.stringify([F.points, S.phase]), `<div class="card"><h2>Forensic desk · ${esc(F.company)} · ${F.points} / ${F.max} points</h2>
+    <p class="small">Use the statements below. Numbers to 2 decimals; percentages as the number (e.g. 4.25). Number questions: 5 points first try, 2.5 second try. Choice questions: one try.</p></div>`);
+  F.questions.forEach(q => {
+    const s = JSON.stringify(q) + S.phase; if (sig['q' + q.key] === s) return; sig['q' + q.key] = s;
+    let el = document.getElementById('fq-' + q.key); if (!el) { el = document.createElement('div'); el.id = 'fq-' + q.key; $('#fq-q').appendChild(el); }
+    let input = '';
+    if (!q.done && S.phase === 'forensic') input = q.kind === 'choice'
+      ? `<div class="ans" style="display:flex;gap:8px;flex-wrap:wrap">${q.options.map(o => `<button class="ghost" data-ans="${q.key}" data-val="${o}">${o}</button>`).join('')}</div>`
+      : `<div class="ans" style="display:flex;gap:8px"><input id="in-${q.key}" inputmode="decimal" placeholder="e.g. 1.25"><button data-ans="${q.key}">Check</button></div>`;
+    el.className = 'q ' + (q.done ? (q.correct ? 'done-ok' : 'done-no') : '');
+    el.innerHTML = `<div class="lab">${esc(q.label)}</div>
+      ${q.attempts && !q.done ? `<div class="err">Not quite (you entered ${esc(q.last)}). One more try.</div>` : ''}
+      ${q.done ? `<div class="small">${q.correct ? `Correct: ${esc(q.answer)} · +${q.points}` : `Answer: <b>${esc(q.answer)}</b> (you entered ${esc(q.last)})`}</div>` : ''}
+      <div class="muted small">${esc(q.hint)}</div>${input}`;
+    el.querySelectorAll('[data-ans]').forEach(b => b.onclick = async () => {
+      const v = b.dataset.val !== undefined ? b.dataset.val : $('#in-' + q.key).value; if (v === '' || v == null) return;
+      document.body.classList.add('busy'); const j = await post({a: 'answer', tok: TOK, key: q.key, value: v}); document.body.classList.remove('busy');
+      if (j.error) flash(esc(j.error)); poll();
+    });
+  });
+}
+
+/* ---------- results ---------- */
+const actTxt = d => { const a = []; FQ.LEVERS.forEach(L => { if (d[L.key]) a.push(`<span class="tag ${L.kind}">${L.key === 'mkt' ? 'cut spend' : L.key === 'prov' ? 'release provisions' : L.key === 'dep' ? 'longer lives' : L.key === 'stuff' ? 'channel stuffing' : L.key === 'cap' ? 'capitalise costs' : 'fake sales'}${L.key !== 'dep' && d[L.key] === 2 ? ' (large)' : ''}</span>`); }); return a.join(' ') || '<span class="muted small">nothing</span>'; };
+function renderResults() {
+  const R = S.result; if (!R) { put('#results', 'wait', '<div class="card"><h2>Results appear at the end</h2></div>'); return; }
+  const D = R.detail;
+  const mine = S.me.role === 'mgmt' ? `<div class="small">${D.score.rows.map(r => `Q${r.q}: EPS ${f2(r.eps)} vs ${f2(r.target)} ${r.met ? '✓' : '✗'} · leverage ${f2(r.lev)}× ${r.covOk ? '✓' : '✗ breach'}`).join('<br>')}</div>
+      <p>${D.caught ? `<b class="neg">Caught by the ${esc(D.caughtWhy)}.</b> Penalty ${FQ.P.caught}, bonuses clawed back.` : D.truth === 'fraud' ? '<b>Not caught</b>, this time.' : 'Your accounts were ' + D.truth + '.'} Fraud exposure ${f1(D.fraudUnits)} against your auditor's tolerance of ${D.tolerance}; ${D.sells} of ${D.coverers} analysts rated you sell.</p>`
+    : `<div class="scroll"><table><tr><th>Company</th><th>Your rating</th><th>Truth</th><th class="n">Points</th></tr>${D.rows.map(r => `<tr><td>${esc(r.firm)}</td><td>${r.rating || '–'}${r.early ? ' (early)' : ''}</td><td>${r.truth} → ${r.right}</td><td class="n">${r.points}</td></tr>`).join('')}</table></div>`;
+  const board = role => '<div class="scroll"><table><tr><th>#</th><th>Team</th><th class="n">Game</th><th class="n">Forensic</th><th class="n">Total</th></tr>' +
+    R.board[role].map(x => `<tr${x.id === S.me.id ? ' style="background:#fff4dd"' : ''}><td>${x.rank}</td><td>${esc(x.firm)}<div class="muted small">${esc(x.team)}</div></td><td class="n">${x.game}</td><td class="n">${x.forensic}</td><td class="n"><b>${x.total}</b></td></tr>`).join('') + '</table></div>';
+  put('#results', JSON.stringify(R) + JSON.stringify(S.reveal), `<div class="card"><h2>Your result</h2><div class="score ${R.me.total >= 0 ? 'pos' : 'neg'}">${R.me.total}</div>
+      <div class="muted">Rank ${R.me.rank} of ${R.of} · game ${R.me.game} + forensic ${R.me.forensic}</div>${mine}</div>
+    <div class="card"><h2>What every company really did</h2><div class="scroll"><table><tr><th>Company</th><th>Pressure</th><th>Opportunity</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Truth</th><th class="n">Reported PAT</th><th class="n">True PAT</th><th>Outcome</th></tr>
+      ${S.reveal.map(c => `<tr><td>${esc(c.firm)}<div class="muted small">${esc(c.team)}</div></td><td>${c.pressure}</td><td>${c.opportunity}</td>${c.actions.map(a => `<td>${actTxt(a)}</td>`).join('')}<td><b>${c.truth}</b></td><td class="n">${f2(c.repPat)}</td><td class="n">${f2(c.truPat)}</td><td>${c.caught ? '<span class="pill warn">caught: ' + esc(c.caughtWhy) + '</span>' : c.truth === 'fraud' ? '<span class="pill">not caught</span>' : ''}<div class="muted small">${c.sells}/${c.coverers} sell</div></td></tr>`).join('')}</table></div>
+      <p class="muted small">PAT is the Q1–Q3 total. True PAT is what the company would have reported with no accounting tricks, after the real consequences of its decisions.</p></div>
+    <div class="cols"><div class="card"><h2>Management teams</h2>${board('mgmt')}</div><div class="card"><h2>Analyst desks</h2>${board('analyst')}</div></div>`);
+}
+
+/* ---------- loop ---------- */
+let fails = 0, inited = false, skew = 0, polling = false, lastPhase = '';
+function netFail() { if (++fails >= 2) { $('#conn').textContent = 'Reconnecting to the game server…'; $('#conn').classList.remove('hidden'); } }
+function netOk() { fails = 0; $('#conn').classList.add('hidden'); }
+async function poll() {
+  if (polling) return; polling = true;
+  let j; try { j = await get({a: 'state', tok: TOK}); } catch (e) { polling = false; netFail(); return; }
+  polling = false; netOk();
+  if (j.code === 401) { store.del(K('tok')); location.reload(); return; }
+  if (j.error) { $('#conn').textContent = j.error; $('#conn').classList.remove('hidden'); return; }
+  S = j; skew = S.now - Date.now();
+  if (!inited) {
+    inited = true; $('#firm').textContent = S.me.firm; $('#teamname').textContent = S.me.team; $('#mycode').textContent = S.me.code;
+    $('#rolebadge').textContent = S.me.role === 'mgmt' ? 'management' : 'analyst'; $('#rolebadge').className = 'badge ' + S.me.role;
+    $('#desktab').textContent = S.me.role === 'mgmt' ? 'Quarter desk' : 'Coverage';
+  }
+  $('#phase').textContent = PHASE_NAME[S.phase];
+  if (lastPhase && lastPhase !== S.phase) { tabChosen = false; if (S.phase === 'q2' || S.phase === 'q3') flash(`Quarter ${S.published} results are published.`); }
+  if (!tabChosen) showTab(PHASE_TAB[S.phase]); lastPhase = S.phase;
+  put('#brief', JSON.stringify([S.card, S.coverage && S.coverage.map(c => c.id), S.coveredBy]), briefHTML());
+  if (S.me.role === 'mgmt') {
+    const k = JSON.stringify([S.phase, S.openQuarter, S.published, S.decisions, S.submitted, S.statements.length]);
+    if (sig['#desk'] !== k) { sig['#desk'] = k; if (S.openQuarter && draftQ === S.openQuarter && !S.submitted[S.openQuarter]) { /* keep the unsaved draft */ } else draftQ = 0; $('#desk').innerHTML = mgmtDesk(); bindMgmt(); }
+  } else {
+    const k = JSON.stringify([S.phase, S.coverage]); if (sig['#desk'] !== k) { sig['#desk'] = k; $('#desk').innerHTML = analystDesk(); bindAnalyst(); }
+  }
+  renderForensic(); renderResults(); tick();
+}
+function tick() {
+  if (!S) return; const t = $('#timer');
+  if (!S.deadline || S.phase === 'lobby' || S.phase === 'results') { t.textContent = ''; return; }
+  const left = Math.max(0, Math.round((S.deadline - (Date.now() + skew)) / 1000));
+  t.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; t.classList.toggle('low', left < 60);
+}
+function startGame() { $('#start').classList.add('hidden'); $('#game').classList.remove('hidden'); poll(); setInterval(poll, 5000); setInterval(tick, 1000); }
+if (API && TOK) startGame(); else showStart();
+}
+</script>
+</body></html>

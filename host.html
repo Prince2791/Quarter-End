@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Host · The Quarter-End</title><link rel="stylesheet" href="assets/app.css">
+<style>
+.wrap{max-width:1240px}.top .row{max-width:1240px}
+.cols{display:grid;grid-template-columns:1fr;gap:14px}@media(min-width:900px){.cols{grid-template-columns:1fr 1fr}}
+.qr{text-align:center}.qr svg{width:240px;height:240px}
+.stat{font-size:30px;font-weight:750;font-variant-numeric:tabular-nums}.stats{display:flex;gap:28px;flex-wrap:wrap}
+.feed{max-height:270px;overflow:auto;font-size:13px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ctl input{width:64px;padding:8px}
+.grp{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff}
+.grp.now{border-color:var(--navy);box-shadow:0 0 0 2px #dbe5f5}
+.prompt{border-left:4px solid var(--amber);padding:6px 12px;margin:10px 0;background:#fff}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin:1px 2px}
+.tag.legit{background:#e3f1e9;color:var(--green)}.tag.aggressive{background:#fff4dd;color:#8a5a00}.tag.fraud{background:#fbe7e7;color:var(--red)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cell{border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;font-size:13px}
+.cell b{font-size:18px}
+details summary{cursor:pointer;font-weight:600}
+</style></head><body>
+<div id="setup" class="wrap setup hidden"><div class="card">
+  <h2>Connect the game to its Google Sheet</h2>
+  <p class="small muted">Paste the web app URL from Apps Script (it ends in <span class="code">/exec</span>) and the host PIN from the Config tab of the game's Sheet (default 1234).</p>
+  <label for="apiin">Web app URL</label><input id="apiin" placeholder="https://script.google.com/macros/s/…/exec">
+  <label for="pinin">Host PIN</label><input id="pinin" type="password" value="">
+  <div class="btns"><button id="connect">Connect</button></div><div class="err" id="seterr"></div>
+</div></div>
+
+<div id="main" class="hidden">
+<div class="top"><div class="row"><h1>The Quarter-End · host</h1><span class="badge phase" id="phase"></span>
+  <span class="sub" id="counts"></span><span class="timer" id="timer"></span></div></div>
+<div class="wrap">
+  <div class="card"><div class="ctl">
+    <button class="ghost" onclick="setPhase('lobby')">Lobby</button>
+    <div class="grp" id="g-q1"><button onclick="setPhase('q1',$('#m1').value)">Open quarter 1</button><input id="m1" value="8"> min</div>
+    <div class="grp" id="g-q2"><button onclick="setPhase('q2',$('#m2').value)">Publish Q1 · open Q2</button><input id="m2" value="8"> min</div>
+    <div class="grp" id="g-q3"><button onclick="setPhase('q3',$('#m3').value)">Publish Q2 · open Q3</button><input id="m3" value="8"> min</div>
+    <div class="grp" id="g-forensic"><button onclick="setPhase('forensic',$('#m4').value)">Publish Q3 · forensic desk</button><input id="m4" value="15"> min</div>
+    <button onclick="setPhase('results')">Show results</button>
+  </div>
+  <div class="ctl" style="margin-top:10px"><a id="sheetlink" target="_blank" rel="noopener">Open the game's Sheet</a> · <a href="#" id="csv">Copy results as CSV</a> · <a href="#" id="disconnect">Connect a different Sheet</a>
+    <button class="bad" style="margin-left:auto" onclick="resetGame()">Reset game</button></div>
+  <div class="muted small" id="msg" style="margin-top:6px"></div></div>
+
+  <div id="lobby" class="card">
+    <h2>One joining link for every team</h2>
+    <p class="muted small">Students open this link on any laptop, tablet or phone. Roles are assigned automatically, half company management and half forensic analysts.</p>
+    <div class="ctl"><input id="studentlink" readonly aria-label="Student joining link" style="flex:1;min-width:240px;width:auto"><button type="button" id="copyjoin">Copy student link</button><a id="openjoin" target="_blank" rel="noopener">Open student link</a></div>
+    <div class="err small" id="copyfeedback" aria-live="polite"></div>
+    <div class="cols" style="margin-top:14px"><div class="qr"><h3>Optional QR code</h3><div id="joinqr"></div></div>
+      <div><h3>Teams joined</h3><p class="muted small"><b>Management</b></p><div id="jm" class="small"></div><p class="muted small"><b>Analysts</b></p><div id="ja" class="small"></div></div></div>
+  </div>
+  <div class="card"><div class="stats" id="stats"></div></div>
+  <div class="card"><h2>Companies <span class="muted small">(instructor only: this shows the hidden decisions, do not project during the quarters)</span></h2><div class="scroll" id="companies"></div></div>
+  <div class="card" id="debrief"><h2>Debrief: the triangle in action</h2><div id="triangle"></div>
+    <div class="prompt"><b>1. Pressure.</b> Did the high-pressure companies cross the line more often? Which pressure on their card drove it: bonus, covenant or pledge?</div>
+    <div class="prompt"><b>2. Opportunity.</b> Compare companies with weak and strong controls. Who got away with it, and why did the same trick get caught elsewhere?</div>
+    <div class="prompt"><b>3. Rationalisation and the slippery slope.</b> Did teams start with legal levers (cost cuts, provisions, useful lives) and move to fraud by Q3? What did they tell themselves?</div>
+    <div class="prompt"><b>4. Detection.</b> Which ratio exposed each trick: receivable days for channel stuffing, capex ÷ depreciation for capitalised costs, yield on cash for fake balances? Why did profit look fine while cash told the truth?</div>
+    <div class="prompt"><b>5. Aggressive vs fraud.</b> Releasing provisions and extending useful lives were legal here. Where is the line, and who decides it: the standard, the auditor, or the board?</div>
+    <div class="prompt"><b>6. Real cases.</b> Satyam (fake cash and receivables), channel stuffing cases, capitalised costs (WorldCom). Which side of the triangle failed in each?</div>
+  </div>
+  <div class="card"><h2>Analyst ratings</h2><div class="scroll" id="ratings"></div></div>
+  <div class="card" id="acccard"><h2>Forensic desk: accuracy</h2><div id="acc"></div></div>
+  <div class="card" id="keycard"><details id="keydet"><summary>Answer key: every team's forensic answers (instructor only, do not project)</summary>
+    <div class="ctl" style="margin:10px 0"><label for="keyteam" class="small muted">Team</label><select id="keyteam" style="max-width:340px"></select>
+      <label class="small"><input type="checkbox" id="keywrong" style="width:auto"> Only show wrong or unanswered</label></div><div id="keybody"></div></details></div>
+  <div class="cols"><div class="card"><h2>Management ranking</h2><div id="bm"></div></div><div class="card"><h2>Analyst ranking</h2><div id="ba"></div></div></div>
+  <div class="card"><h2>Activity</h2><div class="feed" id="feed"></div></div>
+  <div class="card"><details><summary>Players and rejoin codes (instructor only)</summary><div class="scroll" id="players"></div></details></div>
+</div></div>
+
+<script src="assets/config.js"></script><script src="assets/fengine.js"></script><script src="assets/qrcode.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const f1 = x => Number(x).toFixed(1), f2 = x => Number(x).toFixed(2);
+const qs = new URLSearchParams(location.search);
+const store = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
+const CFG = (window.FQ_CONFIG && window.FQ_CONFIG.api || '').trim();
+if (qs.get('api')) store.set('fq1_host_api', qs.get('api'));
+let API = qs.get('api') || CFG || store.get('fq1_host_api'), PIN = store.get('fq1_host_pin');
+let S = null, skew = 0, last = {}, timer = null, busy = false;
+const PHASE_NAME = {lobby: 'lobby', q1: 'quarter 1', q2: 'quarter 2 (Q1 published)', q3: 'quarter 3 (Q2 published)', forensic: 'forensic desk (Q3 published)', results: 'results'};
+const QL = {t1: 'Triangle: bonus tied to EPS', t2: 'Triangle: CFO can post entries', t3: 'Triangle: "make it up next year"', f_conv: 'Cash conversion (CFO ÷ PAT)', f_dso: 'Receivable days Q3', f_dsri: 'DSRI', f_acc: 'Accruals ratio %', f_yield: 'Yield on cash %', f_verdict: 'Verdict'};
+const LN = {mkt: 'cut spend', prov: 'release provisions', dep: 'longer lives', stuff: 'channel stuffing', cap: 'capitalise costs', fake: 'fake sales'};
+const KIND = {}; FQ.LEVERS.forEach(L => KIND[L.key] = L.kind);
+
+async function get(p) { const r = await fetch(API + '?' + new URLSearchParams(p), {cache: 'no-store'}); const t = await r.text(); try { return JSON.parse(t); } catch (e) { throw new Error('the URL did not return game data (is access set to "Anyone"?)'); } }
+async function post(b) { try { const r = await fetch(API, {method: 'POST', body: JSON.stringify(Object.assign({pin: PIN}, b))}); return await r.json(); } catch (e) { return {error: 'Network problem'}; } }
+function msg(m) { $('#msg').textContent = m || ''; }
+function put(id, html) { if (last[id] === html) return; last[id] = html; $(id).innerHTML = html; }
+
+$('#connect').onclick = async () => {
+  API = $('#apiin').value.trim(); PIN = $('#pinin').value.trim(); $('#seterr').textContent = 'Connecting…';
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(API)) { $('#seterr').textContent = 'The URL should start https://script.google.com/ and end in /exec.'; return; }
+  try { const v = await get({a: 'ping'}); if (v.game !== 'quarter-end') throw new Error('this URL belongs to a different game. Use the Quarter-End Sheet\'s web app URL');
+    const j = await get({a: 'host', pin: PIN}); if (j.error) throw new Error(j.error); }
+  catch (e) { $('#seterr').textContent = 'Could not connect: ' + e.message + '.'; return; }
+  store.set('fq1_host_api', API); store.set('fq1_host_pin', PIN); start();
+};
+$('#pinin').addEventListener('keydown', e => { if (e.key === 'Enter') $('#connect').click(); });
+$('#disconnect').onclick = e => { e.preventDefault(); store.del('fq1_host_api'); store.del('fq1_host_pin'); location.href = location.pathname; };
+function joinUrl() { const u = new URL('./', location.href); if (API !== CFG) u.search = new URLSearchParams({api: API}).toString(); return u.href; }
+function qrSvg(t) { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({cellSize: 4, margin: 2}); }
+$('#copyjoin').onclick = async () => { const v = $('#studentlink').value;
+  try { await navigator.clipboard.writeText(v); $('#copyfeedback').textContent = 'Link copied.'; } catch (e) { $('#studentlink').select(); $('#copyfeedback').textContent = 'Press Ctrl+C / Cmd+C to copy.'; } };
+async function setPhase(p, min) { msg('Working…'); const j = await post({a: 'phase', phase: p, minutes: +min || 0}); msg(j.error || ''); poll(); }
+async function resetGame() { const c = prompt('This deletes every team, decision and rating. Type RESET to confirm.'); if (c !== 'RESET') return; const j = await post({a: 'reset', confirm: 'RESET'}); msg(j.error || 'Game reset.'); poll(); }
+async function removePlayer(id) { if (!confirm('Remove this team from the game?')) return; const j = await post({a: 'remove', id}); msg(j.error || 'Removed.'); poll(); }
+$('#csv').onclick = async e => { e.preventDefault(); if (!S) return;
+  const rows = [['role', 'rank', 'firm', 'team', 'game', 'forensic', 'total']]; ['mgmt', 'analyst'].forEach(r => S.board[r].forEach(x => rows.push([r, x.rank, x.firm, x.team, x.game, x.forensic, x.total])));
+  const t = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  try { await navigator.clipboard.writeText(t); msg('Results copied as CSV. Paste into Excel or Sheets.'); } catch (er) { msg('Copy blocked by the browser; the Results tab of the Sheet has the same data.'); } };
+
+const acts = d => { const a = []; FQ.LEVERS.forEach(L => { if (d[L.key]) a.push(`<span class="tag ${L.kind}">${LN[L.key]}${L.key !== 'dep' && d[L.key] === 2 ? '+' : ''}</span>`); }); return a.join('') || '<span class="muted">–</span>'; };
+function render() {
+  $('#phase').textContent = PHASE_NAME[S.phase];
+  const M = S.players.filter(p => p.role === 'mgmt'), A = S.players.filter(p => p.role === 'analyst');
+  $('#counts').textContent = `${M.length} companies · ${A.length} analyst desks`;
+  ['q1', 'q2', 'q3', 'forensic'].forEach(p => $('#g-' + p).classList.toggle('now', S.phase === p));
+  $('#lobby').classList.toggle('hidden', !['lobby', 'q1'].includes(S.phase));
+  const link = joinUrl(); if ($('#studentlink').value !== link) { $('#studentlink').value = link; $('#openjoin').href = link; $('#joinqr').innerHTML = qrSvg(link); }
+  $('#sheetlink').href = S.sheetUrl;
+  put('#jm', M.map(p => esc(p.firm) + ' <span class="muted">' + esc(p.team) + '</span>').join('<br>') || '<span class="muted">none yet</span>');
+  put('#ja', A.map(p => esc(p.firm) + ' <span class="muted">' + esc(p.team) + '</span>').join('<br>') || '<span class="muted">none yet</span>');
+  const oq = S.openQuarter, sub = S.companies.filter(c => c.submittedNow).length;
+  const rated = S.analysts.reduce((s, a) => s + a.ratings.filter(r => r.rating).length, 0), slots = S.analysts.reduce((s, a) => s + a.ratings.length, 0);
+  put('#stats', `<div><div class="stat">${S.published}</div><div class="muted small">quarters published</div></div>
+    ${oq ? `<div><div class="stat">${sub}/${M.length}</div><div class="muted small">companies submitted Q${oq}</div></div>` : ''}
+    <div><div class="stat">${rated}/${slots}</div><div class="muted small">ratings given</div></div>
+    <div><div class="stat">${S.companies.filter(c => c.truth === 'fraud').length}</div><div class="muted small">companies committing fraud so far</div></div>
+    ${['forensic', 'results'].includes(S.phase) ? `<div><div class="stat">${S.companies.filter(c => c.caught).length}</div><div class="muted small">caught</div></div>` : ''}`);
+  put('#companies', S.companies.length ? `<table><tr><th>Company</th><th>Pressure</th><th>Opportunity</th>${oq ? `<th>Q${oq} submitted</th>` : ''}<th>Q1</th><th>Q2</th><th>Q3</th><th class="n">EPS vs consensus</th><th>Truth so far</th><th class="n">Fraud units / auditor tolerance</th><th class="n">Sell ratings</th><th>Outcome</th></tr>` +
+    S.companies.map(c => `<tr><td>${esc(c.firm)}<div class="muted small">${esc(c.team)}</div></td><td>${c.pressure}</td><td>${c.opportunity}</td>${oq ? `<td>${c.submittedNow ? '<span class="pill good">yes</span>' : '<span class="pill warn">not yet</span>'}</td>` : ''}
+      ${c.actions.map((a, i) => `<td>${i < Math.max(S.published, oq) ? acts(a) : ''}</td>`).join('')}
+      <td class="n small">${c.eps.slice(0, Math.max(S.published, oq)).map((e, i) => `<span class="${e >= c.targets[i] - 1e-9 ? 'pos' : 'neg'}">${f2(e)}</span>/${f2(c.targets[i])}`).join('<br>')}</td>
+      <td>${c.truth}</td><td class="n">${f1(c.fraudUnits)} / ${c.tolerance}</td><td class="n">${c.sells}/${c.coverers}</td><td>${c.caught ? '<span class="pill warn">caught: ' + esc(c.caughtWhy) + '</span>' : ''}</td></tr>`).join('') + '</table>' : '<span class="muted">No companies yet.</span>');
+  // triangle summary
+  const lv = ['High', 'Medium', 'Low'];
+  const cell = (pr, op) => { const g = S.companies.filter(c => c.pressure === pr && c.opportunity === op); if (!g.length) return '<div class="cell muted">–</div>';
+    const fr = g.filter(c => c.truth === 'fraud').length, ag = g.filter(c => c.truth === 'aggressive').length, ca = g.filter(c => c.caught).length;
+    return `<div class="cell"><b>${fr}/${g.length}</b> fraud<br><span class="small">${ag} aggressive · ${g.length - fr - ag} clean${['forensic', 'results'].includes(S.phase) ? ` · ${ca} caught` : ''}</span></div>`; };
+  put('#triangle', `<p class="small">Rows: pressure on management. Columns: opportunity (weakness of controls). Each cell counts companies with that combination.</p>
+    <div class="scroll"><table><tr><th></th>${lv.map(o => `<th>${o} opportunity</th>`).join('')}</tr>${lv.map(p => `<tr><th>${p} pressure</th>${lv.map(o => `<td>${cell(p, o)}</td>`).join('')}</tr>`).join('')}</table></div>`);
+  put('#ratings', S.analysts.length ? '<table><tr><th>Desk</th><th>Ratings</th></tr>' + S.analysts.map(a => `<tr><td>${esc(a.firm)}<div class="muted small">${esc(a.team)}</div></td><td class="small">${a.ratings.map(r => `${esc(r.firm)}: <b>${r.rating || '–'}</b>`).join(' · ')}</td></tr>`).join('') + '</table>' : '<span class="muted">No analysts yet.</span>');
+  const qk = Object.keys(QL);
+  $('#acccard').classList.toggle('hidden', !['forensic', 'results'].includes(S.phase));
+  put('#acc', '<div class="scroll"><table><tr><th>Question</th><th class="n">Answered</th><th class="n">Right first time</th><th class="n">Right in the end</th></tr>' +
+    qk.filter(k => S.qstats[k]).map(k => { const q = S.qstats[k]; return `<tr><td>${QL[k]}</td><td class="n">${q.n}</td><td class="n">${q.first}</td><td class="n">${q.right}</td></tr>`; }).join('') + '</table></div>');
+  const board = r => '<div class="scroll"><table><tr><th>#</th><th>Team</th><th class="n">Game</th><th class="n">Forensic</th><th class="n">Total</th></tr>' + S.board[r].map(x => `<tr><td>${x.rank}</td><td>${esc(x.firm)}<div class="muted small">${esc(x.team)}</div></td><td class="n">${x.game}</td><td class="n">${x.forensic}</td><td class="n"><b>${x.total}</b></td></tr>`).join('') + '</table></div>';
+  put('#bm', board('mgmt')); put('#ba', board('analyst'));
+  put('#feed', S.log.map(l => `<div><span class="muted">${new Date(l.ts).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span> ${esc(l.text)}</div>`).join(''));
+  put('#players', '<table><tr><th>Role</th><th>Firm</th><th>Team</th><th>Code</th><th></th></tr>' + S.players.map(p => `<tr><td>${p.role === 'mgmt' ? 'management' : 'analyst'}</td><td>${esc(p.firm)}</td><td>${esc(p.team)}</td><td class="code">${esc(p.code)}</td><td><button class="ghost" onclick="removePlayer(${p.id})">Remove</button></td></tr>`).join('') + '</table>');
+  renderKey();
+}
+function renderKey() {
+  const K = S.answerKey; $('#keycard').classList.toggle('hidden', !K);
+  if (!K) return;
+  const sel = $('#keyteam'), want = JSON.stringify(K.map(p => p.id));
+  if (sel.dataset.ids !== want) { const cur = sel.value; sel.dataset.ids = want; sel.innerHTML = '<option value="">All teams</option>' + K.map(p => `<option value="${p.id}">${esc(p.firm)} (${esc(p.team)})</option>`).join(''); sel.value = K.some(p => String(p.id) === cur) ? cur : ''; }
+  if (!$('#keydet').open) return;
+  const only = sel.value, wrong = $('#keywrong').checked;
+  put('#keybody', K.filter(p => !only || String(p.id) === only).map(p => {
+    const rows = p.rows.filter(q => !wrong || !q.ok);
+    return `<h3 style="margin:14px 0 4px">${esc(p.firm)} <span class="muted small">${esc(p.team)} · analysing ${esc(p.target)}</span></h3>` + (rows.length ? `<div class="scroll"><table><tr><th>Question</th><th class="n">Correct answer</th><th class="n">Entered</th><th class="n">Tries</th><th class="n">Points</th></tr>` +
+      rows.map(q => `<tr><td>${esc(QL[q.key] || q.key)}</td><td class="n"><b>${esc(q.answer)}</b></td><td class="n">${q.entered ? esc(q.entered) : '<span class="muted">–</span>'}</td><td class="n">${q.tries}</td><td class="n">${q.done ? (q.ok ? '<span class="pill good">' + q.pts + '</span>' : '<span class="pill warn">0</span>') : '<span class="muted">open</span>'}</td></tr>`).join('') + '</table></div>' : '<p class="muted small">All correct.</p>');
+  }).join('') || '<p class="muted small">No teams.</p>');
+}
+$('#keyteam').onchange = () => { delete last['#keybody']; renderKey(); };
+$('#keywrong').onchange = () => { delete last['#keybody']; renderKey(); };
+$('#keydet').addEventListener('toggle', () => { delete last['#keybody']; if (S) renderKey(); });
+function tick() {
+  if (!S) return; const t = $('#timer');
+  if (!S.deadline || ['lobby', 'results'].includes(S.phase)) { t.textContent = ''; return; }
+  const left = Math.max(0, Math.round((S.deadline - (Date.now() + skew)) / 1000));
+  t.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; t.classList.toggle('low', left < 60);
+}
+async function poll() {
+  if (busy) return; busy = true;
+  try { const j = await get({a: 'host', pin: PIN}); if (j.error) { msg(j.error); if (j.error === 'Wrong PIN') store.del('fq1_host_pin'); return; } S = j; skew = S.now - Date.now(); render(); tick(); if ($('#msg').textContent.startsWith('Connection')) msg(''); }
+  catch (e) { msg('Connection problem; retrying…'); } finally { busy = false; }
+}
+function start() { $('#setup').classList.add('hidden'); $('#main').classList.remove('hidden'); poll(); clearInterval(timer); timer = setInterval(poll, 5000); setInterval(tick, 1000); }
+if (API && PIN) start(); else { $('#setup').classList.remove('hidden'); if (API) $('#apiin').value = API; }
+</script>
+</body></html>
