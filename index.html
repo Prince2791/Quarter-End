@@ -14,32 +14,23 @@ table.fs tr.key td{font-weight:700}table.fs td.draft,table.fs th.draft{backgroun
 .tri>div{border-radius:12px;padding:12px;border:1px solid var(--line);background:#fff}.tri h3{margin:0 0 6px}
 .rate{display:flex;gap:8px;flex-wrap:wrap}.rate button.on{outline:3px solid var(--navy)}
 .ratios td{font-size:12.5px}.cols{display:grid;grid-template-columns:1fr;gap:14px}@media(min-width:900px){.cols{grid-template-columns:1fr 1fr}}
+.sig{background:#f6f7f3;border-left:4px solid var(--amber);border-radius:8px;padding:8px 12px;margin:6px 0 10px}.sig ul{margin:6px 0 0;padding-left:18px}
 .kpi{display:flex;gap:18px;flex-wrap:wrap}.kpi div{min-width:120px}.kpi b{font-size:20px;display:block}
 </style></head>
 <body>
 <div id="start" class="wrap hidden">
   <div class="qe-hero">
     <div><h1>The Quarter-End</h1>
-      <p>Three quarters. One consensus number. Some companies will <span class="mark">make it</span> honestly. Some won't. The analysts are reading every line.</p>
+      <p>Pressure to hit the number. A gap in the controls. A story that makes it feel fine. Three quarters to see who <span class="mark">crosses the line</span>, and who spots it.</p>
       <div class="qe-roles"><span>Management</span><span>Forensic analysts</span><span>Fraud triangle</span></div></div>
-    <svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A magnifying glass over a column of figures, one circled in red">
-      <rect x="20" y="14" width="170" height="162" rx="8" fill="#f7f8f4"/>
-      <g stroke="#cfd8cf" stroke-width="1">
-        <line x1="20" y1="44" x2="190" y2="44"/><line x1="20" y1="70" x2="190" y2="70"/><line x1="20" y1="96" x2="190" y2="96"/>
-        <line x1="20" y1="122" x2="190" y2="122"/><line x1="20" y1="148" x2="190" y2="148"/><line x1="120" y1="14" x2="120" y2="176" stroke="#e3a1ab"/></g>
-      <g font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#1b1e25">
-        <text x="32" y="36" font-weight="700">Q3</text><text x="178" y="36" text-anchor="end" font-weight="700">Rs cr</text>
-        <text x="32" y="62">Revenue</text><text x="178" y="62" text-anchor="end">633.18</text>
-        <text x="32" y="88">PAT</text><text x="178" y="88" text-anchor="end">51.52</text>
-        <text x="32" y="114">CFO</text><text x="178" y="114" text-anchor="end">37.87</text>
-        <text x="32" y="140">Receivables</text><text x="178" y="140" text-anchor="end">288.85</text>
-        <text x="32" y="166">Cash</text><text x="178" y="166" text-anchor="end">182.08</text></g>
-      <ellipse class="ring" cx="152" cy="135" rx="36" ry="15" fill="none" stroke="#e0304e" stroke-width="2.5" transform="rotate(-4 152 135)"/>
-      <g transform="translate(244 96)">
-        <circle r="38" fill="rgba(255,255,255,.12)" stroke="#f2c230" stroke-width="7"/>
-        <line x1="27" y1="27" x2="46" y2="46" stroke="#f2c230" stroke-width="11" stroke-linecap="round"/>
-        <text x="0" y="6" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="18" font-weight="700" fill="#fff">1.38</text>
-        <text x="0" y="22" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="9.5" fill="#c9ced8">DSRI</text></g>
+    <svg viewBox="0 0 300 200" role="img" aria-label="The fraud triangle: pressure, opportunity and rationalisation around fraud">
+      <polygon points="150,22 274,178 26,178" fill="rgba(255,255,255,.05)" stroke="#f2c230" stroke-width="3" stroke-linejoin="round"/>
+      <circle class="ring" cx="150" cy="122" r="34" fill="none" stroke="#e0304e" stroke-width="3"/>
+      <text x="150" y="128" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="17" font-weight="700" fill="#fff">FRAUD</text>
+      <g font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="#fff">
+        <circle cx="150" cy="22" r="7" fill="#e0304e"/><text x="150" y="12" text-anchor="middle" dy="-2">Pressure</text>
+        <circle cx="26" cy="178" r="7" fill="#f2c230"/><text x="26" y="198" text-anchor="start" dx="-12">Opportunity</text>
+        <circle cx="274" cy="178" r="7" fill="#5fb3c2"/><text x="274" y="198" text-anchor="end" dx="12">Rationalisation</text></g>
     </svg>
   </div>
   <div id="noapi" class="card hidden"><h2>This game is not connected yet</h2><p class="muted small">Open the joining link your instructor shared. (Instructor: put your Apps Script /exec URL in assets/config.js.)</p></div>
@@ -131,13 +122,6 @@ function fsTable(st, extra) {   // st: [q0..qn]; extra: optional draft column ob
   const notes = cols.filter(c => c.depChanged && c.q > 0).length ? `<p class="muted small">Note to accounts: from Q${cols.find(c => c.depChanged && c.q > 0).q} the company extended the estimated useful lives of its plant (a change in accounting estimate).</p>` : '';
   return `<div class="scroll"><table class="fs">${head}${body}</table></div>${notes}`;
 }
-function ratioRows(st) {   // per-quarter helper for analysts during the quarters
-  const R = [['CFO ÷ PAT', c => c.cfo / c.pat], ['Receivable days', c => c.rec / c.rev * 91], ['Capex ÷ depreciation', c => c.capex / c.da], ['Provisions ÷ revenue, %', c => c.prov / c.rev * 100]];
-  const yld = st.map((c, i) => i ? c.oi * 4 / st[i - 1].cash * 100 : 6);
-  return `<div class="scroll"><table class="fs ratios"><tr><th>Ratio helper</th>${st.map(c => `<th class="n">Q${c.q}</th>`).join('')}</tr>` +
-    R.map(([n, fn]) => `<tr><td>${n}</td>${st.map(c => `<td class="n">${f2(fn(c))}</td>`).join('')}</tr>`).join('') +
-    `<tr><td>Yield on opening cash, % a year</td>${yld.map(y => `<td class="n">${f2(y)}</td>`).join('')}</tr></table></div>`;
-}
 
 /* ---------- brief ---------- */
 function briefHTML() {
@@ -165,14 +149,14 @@ function briefHTML() {
       <li><b>+5 extra</b> for a correct sell first made while only Q1 or Q2 results were out.</li>
       <li>If most analysts covering a fraudulent company rate it sell, a SEBI probe exposes it.</li>
       <li>You may visit management teams for "investor calls". They can say whatever they like.</li></ul></div>
-    <div class="card"><h2>Red flags to watch</h2><div class="scroll"><table>
-      <tr><th>What to look for</th><th>Ratio</th><th>What it can mean</th></tr>
-      <tr><td>Profits rise but cash does not</td><td>CFO ÷ PAT falling; accruals rising</td><td>Revenue or costs booked without cash</td></tr>
-      <tr><td>Receivables grow faster than sales</td><td>Receivable days, DSRI above about 1.2</td><td>Channel stuffing, aggressive revenue recognition</td></tr>
-      <tr><td>Capex jumps while sales are flat</td><td>Capex ÷ depreciation above 1</td><td>Operating costs capitalised as assets</td></tr>
-      <tr><td>Big cash balance earning little</td><td>Yield on cash below about 6%</td><td>Cash that may not exist (Satyam)</td></tr>
-      <tr><td>Reserves shrink while profit beats</td><td>Provisions ÷ revenue falling</td><td>Cookie-jar releases (aggressive, usually legal)</td></tr>
-      <tr><td>Accounting estimate changes</td><td>Note to accounts; depreciation falls</td><td>Longer useful lives (aggressive, legal if justified)</td></tr></table></div></div>
+    <div class="card"><h2>Reading the fraud triangle from outside</h2>
+      <p class="small">Fraud needs all three sides. You can't see inside management's heads, but companies disclose more than they think. Each company in your coverage shows its public disclosures.</p>
+      <div class="scroll"><table>
+      <tr><th>Side</th><th>What to look for in disclosures</th></tr>
+      <tr><td><b>Pressure</b></td><td>Bonuses tied to each quarter's EPS; promises made to investors; loan covenants near their limit; promoter share pledges; a falling share price</td></tr>
+      <tr><td><b>Opportunity</b></td><td>Large related-party sales; an audit committee that rarely meets; a long-tenured auditor earning big consulting fees; one person able to post and approve entries; sales staff approving their own credit notes</td></tr>
+      <tr><td><b>Rationalisation</b></td><td>Management talk that excuses bending rules: "everyone does it", "it's only temporary", "we'll make it up next year", "it protects jobs"</td></tr></table></div>
+      <p class="muted small">Then check the statements: are profits turning into cash, and are receivables growing in line with sales? A company with all three sides strong <i>and</i> numbers that don't add up is your sell.</p></div>
     <div class="card"><h2>Your coverage</h2><ul>${S.coverage.map(c => `<li><b>${esc(c.firm)}</b> <span class="muted small">${esc(c.sector)}</span></li>`).join('')}</ul></div>`;
 }
 
@@ -228,12 +212,13 @@ function refreshDraftCol() { const box = document.querySelectorAll('#desk .card'
 
 /* ---------- analyst desk ---------- */
 function analystDesk() {
-  const canRate = ['q2', 'q3', 'forensic'].includes(S.phase), helper = ['q1', 'q2', 'q3'].includes(S.phase);
+  const canRate = ['q2', 'q3', 'forensic'].includes(S.phase);
   const head = `<div class="card"><h2>${S.published ? `Results published up to Q${S.published}` : 'No quarterly results yet'}</h2>
     <p class="small">${canRate ? 'Rate each company. You can change a rating any time until the forensic desk closes; your last rating counts.' : S.phase === 'q1' ? 'Quarter 1 is under way. Q1 results are published when the instructor opens quarter 2. Study the Q0 statements now.' : 'Ratings are closed.'}</p>
-    ${helper ? '' : '<p class="muted small">The ratio helper is switched off now. Compute the ratios yourself.</p>'}</div>`;
+</div>`;
   return head + S.coverage.map(c => `<div class="card"><h2>${esc(c.firm)} <span class="muted small">${esc(c.sector)}</span></h2>
-      ${fsTable(c.statements)}${helper && c.statements.length > 1 ? ratioRows(c.statements) : ''}
+      <div class="sig"><b class="small">Public disclosures</b><ul class="small">${(c.signals || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      ${fsTable(c.statements)}
       <div class="rate" style="margin-top:10px"><span class="small muted" style="align-self:center">Your rating:</span>${FQ.RATINGS.map(r => `<button class="${r === 'sell' ? 'bad' : r === 'buy' ? 'ok' : 'ghost'} ${c.rating === r ? 'on' : ''}" data-rate="${c.id}:${r}" ${canRate ? '' : 'disabled'}>${r}${r === 'buy' ? ' (clean)' : r === 'hold' ? ' (aggressive)' : ' (fraud)'}</button>`).join('')}
       ${c.rating ? `<span class="pill" style="align-self:center">current: ${c.rating}</span>` : ''}</div></div>`).join('');
 }
@@ -247,17 +232,17 @@ function bindAnalyst() {
 /* ---------- forensic desk ---------- */
 function renderForensic() {
   const F = S.forensic;
-  if (!F) { put('#forensic', 'wait' + S.phase, `<div class="card"><h2>The forensic desk opens after quarter 3</h2><p class="muted small">You will analyse one company's Q0–Q3 statements: ${S.me.role === 'mgmt' ? 'a peer company, not your own' : 'the first company in your coverage'}.</p></div>`); return; }
+  if (!F) { put('#forensic', 'wait' + S.phase, `<div class="card"><h2>The forensic desk opens after quarter 3</h2><p class="muted small">You will analyse one company through the fraud triangle: ${S.me.role === 'mgmt' ? 'a peer company, not your own' : 'the first company in your coverage'}.</p></div>`); return; }
   if (!$('#fq-q')) { Object.keys(sig).forEach(k => { if (k[0] === 'q' || k === '#fq-head') delete sig[k]; });
-    $('#forensic').innerHTML = `<div id="fq-head"></div><div class="card" id="fq-q"></div><div class="card"><h2>${esc(F.company)}: published statements Q0–Q3</h2>${fsTable(F.statements)}</div>`; }
+    $('#forensic').innerHTML = `<div id="fq-head"></div><div class="card" id="fq-q"></div><div class="card"><h2>${esc(F.company)}: public disclosures</h2><ul class="small">${(F.signals || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div class="card"><h2>${esc(F.company)}: published statements Q0–Q3</h2>${fsTable(F.statements)}</div>`; }
   put('#fq-head', JSON.stringify([F.points, S.phase]), `<div class="card"><h2>Forensic desk · ${esc(F.company)} · ${F.points} / ${F.max} points</h2>
-    <p class="small">Use the statements below. Numbers to 2 decimals; percentages as the number (e.g. 4.25). Number questions: 5 points first try, 2.5 second try. Choice questions: one try.</p></div>`);
+    <p class="small">Read the statements about this company, its public disclosures and its published results below. Every question is about the fraud triangle. One try each, 5 points.</p></div>`);
   F.questions.forEach(q => {
     const s = JSON.stringify(q) + S.phase; if (sig['q' + q.key] === s) return; sig['q' + q.key] = s;
     let el = document.getElementById('fq-' + q.key); if (!el) { el = document.createElement('div'); el.id = 'fq-' + q.key; $('#fq-q').appendChild(el); }
     let input = '';
     if (!q.done && S.phase === 'forensic') input = q.kind === 'choice'
-      ? `<div class="ans" style="display:flex;gap:8px;flex-wrap:wrap">${q.options.map(o => `<button class="ghost" data-ans="${q.key}" data-val="${o}">${o}</button>`).join('')}</div>`
+      ? `<div class="ans" style="display:flex;gap:8px;flex-wrap:wrap">${q.options.map(o => `<button class="ghost" style="text-align:left" data-ans="${q.key}" data-val="${esc(o)}">${esc(o)}</button>`).join('')}</div>`
       : `<div class="ans" style="display:flex;gap:8px"><input id="in-${q.key}" inputmode="decimal" placeholder="e.g. 1.25"><button data-ans="${q.key}">Check</button></div>`;
     el.className = 'q ' + (q.done ? (q.correct ? 'done-ok' : 'done-no') : '');
     el.innerHTML = `<div class="lab">${esc(q.label)}</div>

@@ -8,32 +8,32 @@ var FQ = (function () {
       tg: 0.08, bonus: 12, covenant: 2.75, breach: 15, pressure: 'High', opportunity: 'High',
       pressureText: 'Your CEO and CFO bonuses are paid only if EPS meets the analyst consensus every quarter. The promoter has pledged 40% of their shares; a falling share price triggers margin calls.',
       oppText: 'A related-party distributor (owned by the promoter\'s cousin) takes whatever stock you send it. The audit committee met once last year. The CFO can post manual journal entries without a second approval.',
-      ratText: 'Chairman: "Every company in this sector manages its quarters. We will make it up next year when the new plant comes online."' },
+      ratText: 'Chairman: "Every company in this sector manages its quarters. We will make it up next year when the new plant comes online."' , signals: ["Annual report: CEO and CFO bonuses are paid only if quarterly EPS meets analyst consensus.", "Shareholding pattern: the promoter has pledged 40% of their shares with lenders.", "Related-party note: 18% of sales go to a distributor owned by a relative of the promoter.", "Governance report: the audit committee met once last year.", "Earnings call, chairman: \"Short-term numbers are noise. The new plant will make everything up next year.\""], controls: ["Audit committee approval of all related-party sales, and a second approver for every manual journal entry", "A higher sales incentive for the distribution team", "Quarterly guidance raised to signal confidence"] },
     { name: 'Coromandel Infra Solutions', sector: 'Engineering and construction', R0: 500, g: 0.008, gm: 0.30, opex0: 95, ppe0: 1000, cash0: 80, debt0: 700, rate: 0.105, shares: 8, inv0: 140, pay0: 110, prov0: 35,
       tg: 0.07, bonus: 10, covenant: 0, breach: 10, pressure: 'High', opportunity: 'Medium',
-      pressureText: 'Your bank loan caps net debt at a multiple of annualised EBITDA (shown below), and you are already at the limit. A breach lets the bank recall the loan. A breach lets the bank recall the loan. Management bonuses depend on meeting EPS guidance.',
+      pressureText: 'Your bank loan caps net debt at a multiple of annualised EBITDA (shown below), and you are already at the limit. A breach lets the bank recall the loan. Management bonuses depend on meeting EPS guidance.',
       oppText: 'Project costs are hard to verify: engineers code their own time to projects or overheads. Internal audit is two people and reports to the CFO.',
-      ratText: 'CFO: "If we breach the covenant, 3,000 jobs are at risk. Moving some costs to projects keeps everyone employed."' },
+      ratText: 'CFO: "If we breach the covenant, 3,000 jobs are at risk. Moving some costs to projects keeps everyone employed."' , signals: ["Loan note: net debt is already at the covenant limit set by the bank.", "Annual report: management bonuses depend on meeting EPS guidance.", "Internal audit: a two-person team that reports to the CFO.", "Segment note: engineers allocate their own time between projects and overheads.", "Earnings call, CFO: \"Our first duty is to protect 3,000 jobs.\""], controls: ["Internal audit reporting to the audit committee, with independent review of project-cost coding", "Renegotiating the covenant limit with the bank", "Paying engineers more overtime to finish projects faster"] },
     { name: 'Sahyadri Pharma', sector: 'Generic pharmaceuticals', R0: 450, g: 0.020, gm: 0.55, opex0: 175, ppe0: 700, cash0: 150, debt0: 300, rate: 0.095, shares: 9, inv0: 150, pay0: 90, prov0: 45,
       tg: 0.03, bonus: 6, covenant: 3.0, breach: 10, pressure: 'Low', opportunity: 'Low',
       pressureText: 'Analysts expect steady growth, which your pipeline delivers. Bonuses are based on three-year averages, not single quarters.',
       oppText: 'A Big Four auditor, an independent audit committee that meets monthly, and a whistle-blower line that goes straight to the board.',
-      ratText: 'Founder: "Our licence to sell abroad depends on our reputation. A missed quarter is cheaper than a warning letter."' },
+      ratText: 'Founder: "Our licence to sell abroad depends on our reputation. A missed quarter is cheaper than a warning letter."' , signals: ["Annual report: bonuses are based on three-year average performance.", "Auditor: a Big Four firm; audit fees exceed non-audit fees.", "Governance report: an independent audit committee meets monthly.", "Whistle-blower policy: reports go directly to the board.", "Earnings call, founder: \"Our export licence depends on our reputation.\""], controls: ["The independent audit committee and the whistle-blower line that goes straight to the board", "Paying bonuses on each quarter's EPS", "Letting the CFO approve his own journal entries to save time"] },
     { name: 'Tungabhadra Textiles', sector: 'Textiles and apparel exports', R0: 400, g: 0.000, gm: 0.32, opex0: 92, ppe0: 600, cash0: 60, debt0: 420, rate: 0.11, shares: 7, inv0: 180, pay0: 100, prov0: 30,
       tg: 0.08, bonus: 10, covenant: 3.6, breach: 15, pressure: 'High', opportunity: 'High',
       pressureText: 'Export orders are flat, but the company promised investors 4% quarterly EPS growth during a recent fund-raise. The MD\'s contract renewal depends on it.',
       oppText: 'Overseas buyers are hard to confirm. The auditor is a small local firm that has audited the company for 18 years and earns more from consulting fees than from the audit.',
-      ratText: 'MD: "The buyers will pay eventually. Booking the orders now just shows the true momentum of the business."' },
+      ratText: 'MD: "The buyers will pay eventually. Booking the orders now just shows the true momentum of the business."' , signals: ["Fund-raise prospectus: the company promised investors 4% EPS growth every quarter.", "Board resolution: the MD's contract renewal is tied to EPS growth.", "Auditor: a small local firm, auditing the company for 18 years; consulting fees exceed audit fees.", "Revenue note: most sales are to overseas buyers that are hard to verify.", "Earnings call, MD: \"Booking orders early just shows the true momentum of the business.\""], controls: ["A new independent auditor who confirms overseas receivables directly with the buyers", "A longer contract for the MD to reduce stress", "More export incentives from the government"] },
     { name: 'Konkan Logistics', sector: 'Warehousing and freight', R0: 550, g: 0.015, gm: 0.28, opex0: 95, ppe0: 1100, cash0: 120, debt0: 600, rate: 0.10, shares: 10, inv0: 60, pay0: 100, prov0: 35,
       tg: 0.045, bonus: 8, covenant: 3.5, breach: 15, pressure: 'Medium', opportunity: 'Low',
       pressureText: 'A private-equity investor will exit next year and wants a high valuation. Bonuses are partly tied to quarterly EPS.',
       oppText: 'Strong controls: every journal entry above Rs 1 crore needs two approvals, and a reputed auditor reviews each quarter.',
-      ratText: 'CFO: "Extending the life of our trucks is a legitimate estimate. Peers use longer lives than we do."' },
+      ratText: 'CFO: "Extending the life of our trucks is a legitimate estimate. Peers use longer lives than we do."' , signals: ["Shareholding: a private-equity investor plans to exit next year.", "Annual report: bonuses are partly tied to quarterly EPS.", "Controls: every journal entry above Rs 1 crore needs two approvals.", "Auditor: a reputed firm that reviews every quarter.", "Earnings call, CFO: \"Our trucks last longer than our current depreciation assumes.\""], controls: ["Two approvals on every journal entry above Rs 1 crore and quarterly auditor reviews", "Selling more trucks before the investor exits", "Lowering the EPS target for bonuses to zero"] },
     { name: 'Malwa Agro Foods', sector: 'Packaged foods', R0: 520, g: 0.012, gm: 0.36, opex0: 140, ppe0: 650, cash0: 90, debt0: 380, rate: 0.10, shares: 8, inv0: 140, pay0: 110, prov0: 40,
       tg: 0.045, bonus: 8, covenant: 3.0, breach: 10, pressure: 'Medium', opportunity: 'Medium',
       pressureText: 'A competitor\'s results beat yours last year and your share price fell 20%. The board has hinted that management must "close the gap".',
       oppText: 'Regional sales heads are paid on volumes shipped, not collected. Credit notes for returns are approved by the sales team itself.',
-      ratText: 'Sales head: "Distributors always ask for extra stock before festivals. We are just giving them what they will need anyway."' }
+      ratText: 'Sales head: "Distributors always ask for extra stock before festivals. We are just giving them what they will need anyway."' , signals: ["Market data: the share price fell 20% after a competitor beat the company last year.", "Board minutes: management has been told to \"close the gap\" with the competitor.", "HR policy: regional sales heads are paid on volume shipped, not cash collected.", "Controls: credit notes for returns are approved by the sales team itself.", "Earnings call, sales head: \"Distributors always want extra stock before festivals.\""], controls: ["Paying sales heads on cash collected, with finance approving all credit notes", "Cutting the marketing budget", "Moving the year-end to after the festival season"] }
   ];
 
   /* Decision levers, applied per quarter. kind: legit / aggressive / fraud */
@@ -186,29 +186,32 @@ var FQ = (function () {
   }
 
   /* ---------- forensic desk questions ---------- */
-  var TRIANGLE = [
-    { key: 't1', text: 'Bonuses are paid only if quarterly EPS meets consensus.', answer: 'pressure' },
-    { key: 't2', text: 'The CFO can post manual journal entries without a second approval.', answer: 'opportunity' },
-    { key: 't3', text: '"We will make it up next year when the new plant comes online."', answer: 'rationalisation' }
-  ];
-  function questions(sim, q) {
-    var R = ratios(sim.rep, q), out = [];
-    TRIANGLE.forEach(function (t) {
-      out.push({ key: t.key, label: 'Fraud triangle: which side is this? ' + t.text, kind: 'choice', options: ['pressure', 'opportunity', 'rationalisation'], answer: t.answer,
-        hint: 'Pressure = the need or motive; opportunity = weak controls that allow it; rationalisation = the story that makes it feel acceptable.' });
+  /* ---------- forensic desk: the fraud triangle ---------- */
+  var SIDES = ['pressure', 'opportunity', 'rationalisation'];
+  function order(arr, seed) {   // deterministic shuffle so answers are not always in the same place
+    var a = arr.slice(), x = seed * 9301 + 49297;
+    for (var i = a.length - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; var j = Math.floor(x / 233280 * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  /* P: the company analysed, idx: its profile index, sim: its simulation (for the verdict) */
+  function questions(P, idx, sim) {
+    var out = [], items = order([['pressure', P.pressureText], ['opportunity', P.oppText], ['rationalisation', P.ratText]], idx + 3);
+    items.forEach(function (it, n) {
+      out.push({ key: 'c' + (n + 1), label: 'Statement ' + (n + 1) + ' about ' + P.name + ': ' + it[1], kind: 'choice', options: SIDES, answer: it[0],
+        hint: 'Pressure = the need or motive. Opportunity = the weak controls that make it possible. Rationalisation = the story that makes it feel acceptable.' });
     });
-    out.push({ key: 'f_conv', label: 'Cash conversion: cumulative CFO ÷ cumulative PAT, Q1–Q' + q + ' (ratio, e.g. 1.25)', kind: 'num', answer: R.cashConv, tol: 0.02,
-      hint: 'Add CFO for Q1–Q' + q + ', add PAT for Q1–Q' + q + ', divide. Below 1 means profits are not turning into cash.' });
-    out.push({ key: 'f_dso', label: 'Receivable days in Q' + q + ' (receivables ÷ revenue × 91)', kind: 'num', answer: R.dso, tol: 0.3,
-      hint: 'Q' + q + ' closing receivables ÷ Q' + q + ' revenue × 91. Q0 was ' + r2(R.dso0) + ' days.' });
-    out.push({ key: 'f_dsri', label: 'Days sales in receivables index (DSRI), Q' + q + ' vs Q0', kind: 'num', answer: R.dsri, tol: 0.01,
-      hint: '(Receivables ÷ revenue in Q' + q + ') ÷ (receivables ÷ revenue in Q0). Above about 1.2 is a red flag in this game (Beneish uses 1.46 on annual data).' });
-    out.push({ key: 'f_acc', label: 'Accruals ratio: (cumulative PAT − cumulative CFO) ÷ average total assets, % (Q0 and Q' + q + ')', kind: 'num', answer: R.accruals, tol: 0.06,
-      hint: 'Average total assets = (Q0 total assets + Q' + q + ' total assets) ÷ 2. A positive, rising figure means profit runs ahead of cash.' });
-    out.push({ key: 'f_yield', label: 'Annualised yield on cash in Q' + q + ': other income × 4 ÷ opening cash (Q' + (q - 1) + ' closing), %', kind: 'num', answer: R.cashYield, tol: 0.06,
-      hint: 'A healthy deposit earns about 6%. A much lower yield on a big cash pile is the Satyam red flag.' });
-    out.push({ key: 'f_verdict', label: 'Verdict on this company', kind: 'choice', options: ['clean', 'aggressive', 'fraud'], answer: sim.truth,
-      hint: 'Clean: no accounting tricks. Aggressive: legal but flattering estimates (provisions, useful lives). Fraud: fictitious or misclassified transactions.' });
+    out.push({ key: 'lvP', label: 'How strong is the pressure on ' + P.name + '\'s management?', kind: 'choice', options: ['High', 'Medium', 'Low'], answer: P.pressure,
+      hint: 'Look at what depends on each quarter: bonuses, covenants, pledges, promises to investors.' });
+    out.push({ key: 'lvO', label: 'How much opportunity do ' + P.name + '\'s controls leave for fraud?', kind: 'choice', options: ['High', 'Medium', 'Low'], answer: P.opportunity,
+      hint: 'Look at the auditor, the audit committee, related parties and who can post or approve entries.' });
+    out.push({ key: 'ctl', label: 'Which control most directly limits ' + P.name + '\'s opportunity to commit fraud?', kind: 'choice', options: order(P.controls, idx + 7), answer: P.controls[0],
+      hint: 'A control removes or watches the opportunity. It does not change the pressure or the story.' });
+    out.push({ key: 'g1', label: 'Which side of the triangle can a company\'s board and auditors most directly reduce?', kind: 'choice', options: SIDES, answer: 'opportunity',
+      hint: 'Boards cannot easily remove market pressure or change how people think, but they can design controls.' });
+    out.push({ key: 'g2', label: 'Which side of the triangle is hardest for an outsider (auditor, analyst) to observe?', kind: 'choice', options: SIDES, answer: 'rationalisation',
+      hint: 'Targets and controls are disclosed. What goes on in managers\' heads is not.' });
+    out.push({ key: 'vd', label: 'Your verdict: what did ' + P.name + ' actually do over the three quarters?', kind: 'choice', options: ['clean', 'aggressive', 'fraud'], answer: sim.truth,
+      hint: 'Clean: no accounting tricks. Aggressive: legal but flattering estimates (provisions, useful lives). Fraud: fictitious or misclassified transactions. Use the triangle and the statements.' });
     return out;
   }
   function check(q, v) {
@@ -219,7 +222,7 @@ var FQ = (function () {
   }
   function fmt(q) { return q.kind === 'choice' ? q.answer : r2(q.answer).toFixed(2); }
 
-  return { PROFILES: PROFILES, LEVERS: LEVERS, amount: amount, options: options, ZERO: ZERO, P: P, RATINGS: RATINGS, RATING_FOR: RATING_FOR, TRIANGLE: TRIANGLE, QUARTERS: 3,
+  return { PROFILES: PROFILES, LEVERS: LEVERS, amount: amount, options: options, ZERO: ZERO, P: P, RATINGS: RATINGS, RATING_FOR: RATING_FOR, SIDES: SIDES, QUARTERS: 3,
     clean: clean, validate: validate, simulate: simulate, target: target, covenant: covenant, GAP: GAP, profile: profile, ratios: ratios,
     mgmtScore: mgmtScore, rateScore: rateScore, questions: questions, check: check, fmt: fmt, r2: r2 };
 })();

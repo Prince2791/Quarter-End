@@ -55,9 +55,9 @@ details summary{cursor:pointer;font-weight:600}
     <div class="prompt"><b>1. Pressure.</b> Did the high-pressure companies cross the line more often? Which pressure on their card drove it: bonus, covenant or pledge?</div>
     <div class="prompt"><b>2. Opportunity.</b> Compare companies with weak and strong controls. Who got away with it, and why did the same trick get caught elsewhere?</div>
     <div class="prompt"><b>3. Rationalisation and the slippery slope.</b> Did teams start with legal levers (cost cuts, provisions, useful lives) and move to fraud by Q3? What did they tell themselves?</div>
-    <div class="prompt"><b>4. Detection.</b> Which ratio exposed each trick: receivable days for channel stuffing, capex ÷ depreciation for capitalised costs, yield on cash for fake balances? Why did profit look fine while cash told the truth?</div>
+    <div class="prompt"><b>4. Reading the triangle from outside.</b> Which public disclosures (pledges, bonus terms, related parties, audit committee, auditor tenure, management quotes) should have warned the analysts? Which companies did they call right, and which did they miss?</div>
     <div class="prompt"><b>5. Aggressive vs fraud.</b> Releasing provisions and extending useful lives were legal here. Where is the line, and who decides it: the standard, the auditor, or the board?</div>
-    <div class="prompt"><b>6. Real cases.</b> Satyam (fake cash and receivables), channel stuffing cases, capitalised costs (WorldCom). Which side of the triangle failed in each?</div>
+    <div class="prompt"><b>6. Real cases.</b> Satyam, WorldCom, and a channel-stuffing case. For each, name the pressure, the opportunity and the rationalisation. Which control would have removed the opportunity?</div>
   </div>
   <div class="card"><h2>Analyst ratings</h2><div class="scroll" id="ratings"></div></div>
   <div class="card" id="acccard"><h2>Forensic desk: accuracy</h2><div id="acc"></div></div>
@@ -82,7 +82,7 @@ if (qs.get('api')) store.set('fq1_host_api', qs.get('api'));
 let API = qs.get('api') || CFG || store.get('fq1_host_api'), PIN = store.get('fq1_host_pin');
 let S = null, skew = 0, last = {}, timer = null, busy = false;
 const PHASE_NAME = {lobby: 'lobby', q1: 'quarter 1', q2: 'quarter 2 (Q1 published)', q3: 'quarter 3 (Q2 published)', forensic: 'forensic desk (Q3 published)', results: 'results'};
-const QL = {t1: 'Triangle: bonus tied to EPS', t2: 'Triangle: CFO can post entries', t3: 'Triangle: "make it up next year"', f_conv: 'Cash conversion (CFO ÷ PAT)', f_dso: 'Receivable days Q3', f_dsri: 'DSRI', f_acc: 'Accruals ratio %', f_yield: 'Yield on cash %', f_verdict: 'Verdict'};
+const QL = {c1: 'Classify statement 1', c2: 'Classify statement 2', c3: 'Classify statement 3', lvP: 'Pressure level', lvO: 'Opportunity level', ctl: 'Control that closes the opportunity', g1: 'Side boards can reduce', g2: 'Side hardest to observe', vd: 'Verdict'};
 const LN = {mkt: 'cut spend', prov: 'release provisions', dep: 'longer lives', stuff: 'channel stuffing', cap: 'capitalise costs', fake: 'fake sales'};
 const KIND = {}; FQ.LEVERS.forEach(L => KIND[L.key] = L.kind);
 
