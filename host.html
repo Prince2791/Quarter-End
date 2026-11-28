@@ -81,7 +81,7 @@ const CFG = (window.FQ_CONFIG && window.FQ_CONFIG.api || '').trim();
 if (qs.get('api')) store.set('fq1_host_api', qs.get('api'));
 let API = qs.get('api') || CFG || store.get('fq1_host_api'), PIN = store.get('fq1_host_pin');
 let S = null, skew = 0, last = {}, timer = null, busy = false;
-const PHASE_NAME = {lobby: 'lobby', q1: 'quarter 1', q2: 'quarter 2 (Q1 published)', q3: 'quarter 3 (Q2 published)', forensic: 'forensic desk (Q3 published)', results: 'results'};
+const PHASE_NAME = {lobby: 'lobby', q1: 'Q1 · festival rush', q2: 'Q2 · plant breakdown (Q1 published)', q3: 'Q3 · year-end audit (Q2 published)', forensic: 'forensic desk (Q3 published)', results: 'results'};
 const QL = {c1: 'Classify statement 1', c2: 'Classify statement 2', c3: 'Classify statement 3', lvP: 'Pressure level', lvO: 'Opportunity level', ctl: 'Control that closes the opportunity', g1: 'Side boards can reduce', g2: 'Side hardest to observe', vd: 'Verdict'};
 const LN = {mkt: 'cut spend', prov: 'release provisions', dep: 'longer lives', stuff: 'channel stuffing', cap: 'capitalise costs', fake: 'fake sales'};
 const KIND = {}; FQ.LEVERS.forEach(L => KIND[L.key] = L.kind);

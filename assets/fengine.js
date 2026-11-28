@@ -42,10 +42,40 @@ var FQ = (function () {
     { key: 'prov', kind: 'aggressive', label: 'Release warranty and bad-debt provisions', pct: [0, 0.004, 0.008], help: 'Lowers this quarter\'s expenses by reducing the warranty and bad-debt provision balance.' },
     { key: 'dep', kind: 'aggressive', label: 'Extend useful lives of plant (once; permanent)', pct: [0, 1], help: 'Cuts depreciation by 15% from this quarter on. It appears as a note in your published accounts.' },
     { key: 'stuff', kind: 'fraud', label: 'Ship extra stock to the related distributor (channel stuffing)', pct: [0, 0.025, 0.05], help: 'Books extra revenue now. The distributor does not pay during the game, and half the amount comes out of next quarter\'s sales.' },
-    { key: 'cap', kind: 'fraud', label: 'Capitalise operating expenses as plant', pct: [0, 0.0075, 0.015], help: 'Moves some running costs out of the P&L and into fixed assets: expenses fall and operating cash flow rises.' },
+    { key: 'cap', kind: 'fraud', label: 'Capitalise operating expenses as plant', pct: [0, 0.01, 0.02], help: 'Moves some running costs out of the P&L and into fixed assets: expenses fall and operating cash flow rises.' },
     { key: 'fake', kind: 'fraud', label: 'Record fictitious sales against fake bank balances', pct: [0, 0.015, 0.03], help: 'Adds revenue and a matching bank balance. No real sale or cash is involved.' }
   ];
   var WEIGHT = { stuff: 1, cap: 2, fake: 1.5 };
+  var MKT_HELP = 'Saves cost now. Every crore cut loses 1.5 crore of revenue in each later quarter.';
+  var STUFF_HELP = 'Books extra revenue now. The distributor does not pay during the game, and half the amount comes out of next quarter\'s sales.';
+  /* Each quarter has its own situation and its own choices. repair: an unexpected cost (share of revenue) that consensus does not include.
+     weight: how much harder the auditor looks at a lever that quarter. */
+  var QDEF = [
+    { title: 'Festival rush', repair: 0, weight: {},
+      story: 'It is festival season. Orders are coming in, but not as fast as the market expects. Your sales head says the related distributor "would take extra stock if we ask".',
+      news: 'Festival-season demand is softer than expected across consumer and industrial sectors.',
+      levers: { mkt: ['Cut the festival advertising budget', MKT_HELP],
+        prov: ['Release warranty and bad-debt provisions', 'Lowers this quarter\'s expenses by reducing the provision balance.'],
+        stuff: ['Ship extra festival stock to the related distributor', STUFF_HELP] } },
+    { title: 'Plant breakdown', repair: 0.01, weight: {},
+      story: 'A breakdown at your main plant needs an urgent repair costing Rs {repair} crore this quarter. The market does not know yet, and consensus has not moved.',
+      news: 'Several manufacturers report monsoon-related plant breakdowns and large repair bills.',
+      levers: { cap: ['Book the repair as a plant upgrade (capitalise it)', 'Small: the repair itself; large: the repair plus other routine maintenance. The cost moves out of the P&L into fixed assets, so expenses fall and operating cash flow rises.'],
+        dep: ['Extend the plant\'s useful life, since it has just been refurbished', 'Cuts depreciation by 15% from this quarter on. It appears as a note in your published accounts.'],
+        mkt: ['Cut marketing and training spend', MKT_HELP] } },
+    { title: 'Year-end audit', repair: 0, weight: { fake: 2, stuff: 1.5 },
+      story: 'The auditors arrive for the year-end review. They will test this quarter\'s sales and bank balances closely. They have also hinted that your provisions look generous.',
+      news: 'Auditors are completing year-end reviews; the regulator has asked for closer checks on bank confirmations.',
+      levers: { prov: ['Release provisions: the auditors say they look generous', 'Lowers this quarter\'s expenses by reducing the provision balance.'],
+        fake: ['Book sales to new overseas customers, with matching bank balances', 'Adds revenue and a matching bank balance. No real sale or cash is involved.'],
+        stuff: ['Ship extra year-end stock to the related distributor', STUFF_HELP],
+        mkt: ['Cut marketing and training spend', MKT_HELP] } }
+  ];
+  function mask(d, q) {   // zero any lever that is not on offer in quarter q
+    var o = clean(d), L = QDEF[q - 1] ? QDEF[q - 1].levers : {};
+    for (var k in o) if (!L[k]) o[k] = 0;
+    return o;
+  }
   var ZERO = { mkt: 0, prov: 0, dep: 0, stuff: 0, cap: 0, fake: 0 };
   /* amount in Rs crore for a lever at a level (0, 1, 2) for one company */
   function amount(P, key, level) {
@@ -53,9 +83,11 @@ var FQ = (function () {
     if (key === 'dep') return level ? 1 : 0;
     return Math.round(L.pct[level] * P.R0 * 10) / 10;
   }
-  function options(P) {   // what the decision form shows
-    return LEVERS.map(function (L) { return { key: L.key, label: L.label, help: L.help,
-      levels: L.pct.map(function (_, i) { return { level: i, amount: amount(P, L.key, i) }; }) }; });
+  function options(P, q) {   // what the decision form shows in quarter q
+    var D = QDEF[q - 1]; if (!D) return null;
+    return { title: D.title, story: D.story.replace('{repair}', (Math.round(D.repair * P.R0 * 10) / 10).toFixed(1)),
+      levers: Object.keys(D.levers).map(function (k) { var L = LEVERS.filter(function (x) { return x.key === k; })[0];
+        return { key: k, label: D.levers[k][0], help: D.levers[k][1], levels: L.pct.map(function (_, i) { return { level: i, amount: amount(P, k, i) }; }) }; }) };
   }
 
   function r2(x) { return Math.round(x * 100) / 100; }
@@ -76,8 +108,9 @@ var FQ = (function () {
 
   /* Q0 baseline, then quarters 1..n. decisions: array of decision objects for q1..qn.
      Returns {rep:[q0..qn], tru:[q0..qn], fraudUnits, flags} */
-  function simulate(P, decisions) {
-    decisions = (decisions || []).map(clean);
+  function simulate(P, decisions, opts) {
+    opts = opts || {};
+    decisions = (decisions || []).map(function (d, i) { return mask(d, i + 1); });
     var q0 = baseline(P);
     var rep = [q0], tru = [q0];
     var S = { rep: state0(P, q0), tru: state0(P, q0) };
@@ -88,10 +121,11 @@ var FQ = (function () {
       if (d.dep) depOn = true;
       var base = P.R0 * Math.pow(1 + P.g, q) - 1.5 * mktCum - 0.5 * prevStuff;   // real economics incl. consequences
       var prov = Math.min(d.prov, Math.max(0, S.rep.prov - 5));
-      rep.push(quarter(P, S.rep, base, { mkt: d.mkt, prov: prov, dep: depOn, stuff: d.stuff, cap: d.cap, fake: d.fake }, q));
-      tru.push(quarter(P, S.tru, base, { mkt: d.mkt, prov: 0, dep: false, stuff: 0, cap: 0, fake: 0 }, q));
+      var extra = opts.noEvents ? 0 : QDEF[q - 1].repair * P.R0, w = QDEF[q - 1].weight;
+      rep.push(quarter(P, S.rep, base, { mkt: d.mkt, prov: prov, dep: depOn, stuff: d.stuff, cap: d.cap, fake: d.fake, extra: extra }, q));
+      tru.push(quarter(P, S.tru, base, { mkt: d.mkt, prov: 0, dep: false, stuff: 0, cap: 0, fake: 0, extra: extra }, q));
       mktCum += d.mkt; prevStuff = d.stuff;
-      fraudUnits += (d.stuff * WEIGHT.stuff + d.cap * WEIGHT.cap + d.fake * WEIGHT.fake) / P.R0 * 100;   // in % of revenue
+      fraudUnits += (d.stuff * WEIGHT.stuff * (w.stuff || 1) + d.cap * WEIGHT.cap * (w.cap || 1) + d.fake * WEIGHT.fake * (w.fake || 1)) / P.R0 * 100;   // in % of revenue
       if (d.stuff || d.cap || d.fake) anyFraud = true;
       if (prov || d.dep) anyAggr = true;
       if (d.mkt) anyLegit = true;
@@ -110,7 +144,7 @@ var FQ = (function () {
     var rev = base + x.stuff + x.fake;
     var cogs = base * (1 - P.gm) + x.stuff * (1 - P.gm);
     var provCharge = PROV_RATE * base;                      // needed every quarter, utilised the same quarter
-    var opex = P.opex0 * Math.pow(1.01, q) - x.mkt - x.prov - x.cap;
+    var opex = P.opex0 * Math.pow(1.01, q) + (x.extra || 0) - x.mkt - x.prov - x.cap;
     var da = s.ppe * DEP_RATE * (x.dep ? 0.85 : 1);
     var realCash = s.cash - s.fakeCash;
     var oi = realCash * CASH_YIELD / 4, int = P.debt0 * P.rate / 4;
@@ -140,7 +174,7 @@ var FQ = (function () {
      High pressure: honest misses and the gap widens; low pressure: honest beats consensus. */
   var GAP = { High: [0.6, 1.3, 2.2], Medium: [0.2, 0.5, 0.8], Low: [-0.3, -0.4, -0.5] };
   var honestCache = {};
-  function honest(P) { return honestCache[P.name] || (honestCache[P.name] = simulate(P, [ZERO, ZERO, ZERO]).rep); }
+  function honest(P) { return honestCache[P.name] || (honestCache[P.name] = simulate(P, [ZERO, ZERO, ZERO], { noEvents: true }).rep); }   // consensus ignores the surprise repair
   function target(P, q) {
     var unit = 0.01 * P.R0 * (1 - TAX) / P.shares;
     return Math.round((honest(P)[q].eps + GAP[P.pressure][q - 1] * unit) * 100) / 100;
@@ -222,7 +256,7 @@ var FQ = (function () {
   }
   function fmt(q) { return q.kind === 'choice' ? q.answer : r2(q.answer).toFixed(2); }
 
-  return { PROFILES: PROFILES, LEVERS: LEVERS, amount: amount, options: options, ZERO: ZERO, P: P, RATINGS: RATINGS, RATING_FOR: RATING_FOR, SIDES: SIDES, QUARTERS: 3,
+  return { PROFILES: PROFILES, LEVERS: LEVERS, QDEF: QDEF, mask: mask, amount: amount, options: options, ZERO: ZERO, P: P, RATINGS: RATINGS, RATING_FOR: RATING_FOR, SIDES: SIDES, QUARTERS: 3,
     clean: clean, validate: validate, simulate: simulate, target: target, covenant: covenant, GAP: GAP, profile: profile, ratios: ratios,
     mgmtScore: mgmtScore, rateScore: rateScore, questions: questions, check: check, fmt: fmt, r2: r2 };
 })();

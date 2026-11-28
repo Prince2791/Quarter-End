@@ -14,6 +14,7 @@ table.fs tr.key td{font-weight:700}table.fs td.draft,table.fs th.draft{backgroun
 .tri>div{border-radius:12px;padding:12px;border:1px solid var(--line);background:#fff}.tri h3{margin:0 0 6px}
 .rate{display:flex;gap:8px;flex-wrap:wrap}.rate button.on{outline:3px solid var(--navy)}
 .ratios td{font-size:12.5px}.cols{display:grid;grid-template-columns:1fr;gap:14px}@media(min-width:900px){.cols{grid-template-columns:1fr 1fr}}
+.scen{border-left:5px solid var(--red)}.scen p{margin:4px 0 0}
 .sitn{margin:0;padding-left:20px}.sitn li{margin:6px 0}
 .sig{background:#f6f7f3;border-left:4px solid var(--amber);border-radius:8px;padding:8px 12px;margin:6px 0 10px}.sig ul{margin:6px 0 0;padding-left:18px}
 .kpi{display:flex;gap:18px;flex-wrap:wrap}.kpi div{min-width:120px}.kpi b{font-size:20px;display:block}
@@ -107,7 +108,7 @@ $('#rejoinform').onsubmit = async e => {
 function showTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); ['brief', 'desk', 'forensic', 'results'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== t)); }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tabChosen = true; showTab(b.dataset.tab); });
 const PHASE_TAB = {lobby: 'brief', q1: 'desk', q2: 'desk', q3: 'desk', forensic: 'forensic', results: 'results'};
-const PHASE_NAME = {lobby: 'read your brief', q1: 'quarter 1', q2: 'quarter 2', q3: 'quarter 3', forensic: 'forensic desk', results: 'results'};
+const PHASE_NAME = {lobby: 'read your brief', q1: 'Q1 · festival rush', q2: 'Q2 · plant breakdown', q3: 'Q3 · year-end audit', forensic: 'forensic desk', results: 'results'};
 
 /* ---------- financial statements ---------- */
 const ROWS = [['Income statement'], ['rev', 'Revenue'], ['cogs', 'Cost of goods sold'], ['gp', 'Gross profit'], ['opex', 'Operating expenses'], ['ebitda', 'EBITDA', 1], ['da', 'Depreciation'], ['ebit', 'EBIT'],
@@ -186,17 +187,17 @@ function mgmtDesk() {
       <div class="card"><h2>Published statements</h2>${fsTable(S.statements)}</div>`;
   }
   const d = curDecision(), depDone = (S.decisions || []).slice(0, q - 1).some(x => x.dep), sub = S.submitted[q];
-  const levers = S.options.map(L => {
+  const levers = S.options.levers.map(L => {
     const dis = L.key === 'dep' && depDone;
-    return `<div class="lever"><div><b>${esc(L.label)}</b></div><div class="muted small">${esc(L.help)}${dis ? ' Already done in an earlier quarter.' : ''}</div>
+    return `<div class="lever"><div><b>${esc(L.label)}</b></div><div class="muted small">${esc(L.help)}</div>
       <div class="opts">${L.levels.map(o => `<label class="${(d[L.key] || 0) === o.level ? 'on' : ''}"><input type="radio" name="lv-${L.key}" value="${o.level}" ${(d[L.key] || 0) === o.level ? 'checked' : ''} ${dis ? 'disabled' : ''} data-lever="${L.key}">
         ${L.key === 'dep' ? (o.level ? 'Extend lives' : 'No change') : o.level === 0 ? 'None' : (o.level === 1 ? 'Small: ' : 'Large: ') + f1(o.amount) + ' cr'}</label>`).join('')}</div></div>`;
   }).join('');
-  return `<div class="card"><h2>Quarter ${q} decisions</h2>
+  return `<div class="card scen"><h2>Quarter ${q}: ${esc(S.options.title)}</h2><p>${esc(S.options.story)}</p></div><div class="card"><h2>Quarter ${q} decisions</h2>
       <p class="small">Choose what to do this quarter, then submit. You can change and resubmit until the instructor closes the quarter. <b>If you never submit, you report honestly (no actions).</b></p>
       <div id="pv"></div>${levers}
       <div class="btns"><button id="submitq">Submit Q${q} decisions</button></div><div class="small" id="substat">${sub ? 'Submitted. You can still change it until the quarter closes.' : '<span class="err">Not submitted yet.</span>'}</div></div>
-    <div class="card"><h2>Your statements: published, plus this quarter's draft</h2>${fsTable(S.statements, preview().r)}</div>`;
+    <div class="card" id="draftcard"><h2>Your statements: published, plus this quarter's draft</h2>${fsTable(S.statements, preview().r)}</div>`;
 }
 function pvHTML() {
   const p = preview(), met = p.r.eps >= p.target - 1e-9, ok = p.r.lev <= p.cov + 1e-9;
@@ -216,12 +217,13 @@ function bindMgmt() {
   };
   if ($('#pv')) $('#pv').innerHTML = pvHTML();
 }
-function refreshDraftCol() { const box = document.querySelectorAll('#desk .card')[1]; if (box) box.innerHTML = `<h2>Your statements: published, plus this quarter's draft</h2>${fsTable(S.statements, preview().r)}`; }
+function refreshDraftCol() { const box = $('#draftcard'); if (box) box.innerHTML = `<h2>Your statements: published, plus this quarter's draft</h2>${fsTable(S.statements, preview().r)}`; }
 
 /* ---------- analyst desk ---------- */
 function analystDesk() {
   const canRate = ['q2', 'q3', 'forensic'].includes(S.phase);
   const head = `<div class="card"><h2>${S.published ? `Results published up to Q${S.published}` : 'No quarterly results yet'}</h2>
+    ${(S.news || []).map(n => `<p class="small"><b>Q${n.q} market news:</b> ${esc(n.text)}</p>`).join('')}
     <p class="small">${canRate ? 'Rate each company. You can change a rating any time until the forensic desk closes; your last rating counts.' : S.phase === 'q1' ? 'Quarter 1 is under way. Q1 results are published when the instructor opens quarter 2. Study the Q0 statements now.' : 'Ratings are closed.'}</p>
 </div>`;
   return head + S.coverage.map(c => `<div class="card"><h2>${esc(c.firm)} <span class="muted small">${esc(c.sector)}</span></h2>
