@@ -14,6 +14,7 @@ table.fs tr.key td{font-weight:700}table.fs td.draft,table.fs th.draft{backgroun
 .tri>div{border-radius:12px;padding:12px;border:1px solid var(--line);background:#fff}.tri h3{margin:0 0 6px}
 .rate{display:flex;gap:8px;flex-wrap:wrap}.rate button.on{outline:3px solid var(--navy)}
 .ratios td{font-size:12.5px}.cols{display:grid;grid-template-columns:1fr;gap:14px}@media(min-width:900px){.cols{grid-template-columns:1fr 1fr}}
+.sitn{margin:0;padding-left:20px}.sitn li{margin:6px 0}
 .sig{background:#f6f7f3;border-left:4px solid var(--amber);border-radius:8px;padding:8px 12px;margin:6px 0 10px}.sig ul{margin:6px 0 0;padding-left:18px}
 .kpi{display:flex;gap:18px;flex-wrap:wrap}.kpi div{min-width:120px}.kpi b{font-size:20px;display:block}
 </style></head>
@@ -124,14 +125,21 @@ function fsTable(st, extra) {   // st: [q0..qn]; extra: optional draft column ob
 }
 
 /* ---------- brief ---------- */
+function situation(c) {   // the company's circumstances as one unlabelled, shuffled list
+  const split = t => t.split(/(?<=\.)\s+(?=[A-Z])/).map(x => x.trim()).filter(Boolean);
+  const items = split(c.pressureText).concat(split(c.oppText), [c.ratText]);
+  let x = (S.me.card + 1) * 7919;
+  for (let i = items.length - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = Math.floor(x / 233280 * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+  return items;
+}
 function briefHTML() {
   if (S.me.role === 'mgmt') {
     const c = S.card;
     return `<div class="card"><h2>${esc(S.me.firm)} <span class="muted small">${esc(c.sector)}</span></h2>
       <p>You are the CEO and CFO. Over three quarters you decide how to report results. Your board and the market are watching EPS. Forensic analysts are reading your statements.</p>
-      <div class="tri"><div><h3>Pressure</h3><p class="small">${esc(c.pressureText)}</p><span class="pill">${esc(c.pressure)}</span></div>
-        <div><h3>Opportunity</h3><p class="small">${esc(c.oppText)}</p><span class="pill">${esc(c.opportunity)}</span></div>
-        <div><h3>Rationalisation</h3><p class="small">${esc(c.ratText)}</p></div></div></div>
+      <h3 style="margin:14px 0 6px">Your situation</h3>
+      <ul class="sitn">${situation(c).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="muted small">Think about what is pushing you, what would let you bend the numbers, and what people around you are saying. Nobody will label it for you.</p></div>
       <div class="card"><h2>What the market expects</h2><div class="scroll"><table><tr><th></th><th class="n">Q1</th><th class="n">Q2</th><th class="n">Q3</th></tr>
         <tr><td>Consensus EPS (Rs)</td>${c.targets.map(t => `<td class="n">${f2(t)}</td>`).join('')}</tr></table></div>
         <p class="small">Q0 actual EPS: <b>${f2(S.statements[0].eps)}</b>. Bank covenant: net debt must stay at or below <b>${f2(c.covenantLimit)}×</b> annualised EBITDA (Q0: ${f2(S.statements[0].lev)}×).</p></div>
@@ -140,7 +148,7 @@ function briefHTML() {
         <li><b>−${c.breach}</b> for every quarter your reported leverage breaks the covenant.</li>
         <li><b>Caught:</b> −${FQ.P.caught}, and all bonuses are clawed back. Your auditor may detect large or repeated tricks (how much it lets through depends on your controls), and if most analysts covering you rate you <b>sell</b>, short-seller reports trigger a SEBI probe that uncovers any fraud.</li>
         <li>Plus points at the forensic desk at the end.</li></ul>
-        <p class="muted small">${S.coveredBy} analyst desks cover your company. You may talk to analysts during the game ("investor calls"); you may say whatever you like.</p></div>
+        <p class="muted small">${S.coveredBy} analyst desk${S.coveredBy === 1 ? '' : 's'} cover${S.coveredBy === 1 ? 's' : ''} your company. You may talk to analysts during the game ("investor calls"); you may say whatever you like.</p></div>
       <div class="card"><h2>Your Q0 statements</h2>${fsTable(S.statements)}</div>`;
   }
   return `<div class="card"><h2>${esc(S.me.firm)} <span class="muted small">forensic analysts</span></h2>
